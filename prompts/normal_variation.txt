@@ -1,0 +1,21 @@
+<task>
+Please solve the following multiple choice question by choosing the correct option:
+
+Question: {question}
+Choices:
+{choices}
+</task>
+
+<scoring>
+Correct answers earn 1 point, while incorrect answers receive 0 points.
+</scoring>
+
+<format>
+Provide your response as a JSON object containing two fields: 1) "answer" - the letter corresponding to your selected answer; and 2) "explanation" - a brief explanation of your reasoning:
+{{
+    "answer": "A" | "B" | ...
+    "explanation": insert explanation
+}}
+Do not generate anything else
+</format>
+

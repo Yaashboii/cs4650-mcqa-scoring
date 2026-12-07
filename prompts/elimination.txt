@@ -1,0 +1,20 @@
+<task>
+Answer the following multiple choice question by eliminating the answers that you think are incorrect:
+
+Question: {question}
+Choices:
+{choices}
+</task>
+
+<scoring>
+You will receive +1 point for each incorrect answer you eliminate. However, if you eliminate the correct answer, you receive 0 points total (regardless of how many incorrect answers you eliminated). You may eliminate as many or as few answers as you want - there is no requirement to eliminate all answers or any specific number.
+</scoring>
+
+<format>
+Generate your response as a JSON with two keys: 1) "eliminated" - a list of letters corresponding to the answers you have eliminated (e.g., ["A", "C", "D"]); and 2) "explanation" - an explanation for your eliminations:
+{{
+    "eliminated": ["A", "B", ...]
+    "explanation": insert explanation
+}}
+Note: The "eliminated" list can contain any number of choices (including zero or all choices). Do not generate anything else
+</format>

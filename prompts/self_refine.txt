@@ -1,0 +1,21 @@
+<task>
+Answer the following multiple choice question by selecting the letter of the correct answer. You will also be shown your original answer, and you can decide whether to keep your answer or change it.
+
+Question: {question}
+Choices:
+{choices}
+Original Answer: {original_answer}
+</task>
+
+<scoring>
+You will receive +1 point if your final answer is correct, and 0 points if incorrect.
+</scoring>
+
+<format>
+Generate your response as a JSON with two keys: 1) "answer" - the letter of the correct answer; and 2) "explanation" - an explanation for your decision:
+{{
+    "answer": "A" | "B" | ...
+    "explanation": insert explanation
+}}
+Do not generate anything else
+</format>

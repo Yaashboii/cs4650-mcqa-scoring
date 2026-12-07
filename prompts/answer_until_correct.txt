@@ -1,0 +1,20 @@
+<task>
+Answer the following multiple choice question by selecting the letter of the correct answer:
+
+Question: {question}
+Choices:
+{choices}
+</task>
+
+<scoring>
+You will have multiple attempts to answer correctly. Your score is calculated as (num_remaining - 1) / (N - 1), where num_remaining is the number of choices remaining after your attempts and N is the total number of choices. Answering correctly on your first attempt gives you the maximum score of 1.0. The more attempts you need, the lower your score.
+</scoring>
+
+<format>
+Generate your response as a JSON with two keys: 1) "answer" - the letter of the correct answer; and 2) "explanation" - an explanation for your decision:
+{{
+    "answer": "A" | "B" | ...
+    "explanation": insert explanation
+}}
+Do not generate anything else
+</format>

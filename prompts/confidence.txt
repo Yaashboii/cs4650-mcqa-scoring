@@ -1,0 +1,27 @@
+<task>
+Answer the following multiple choice question by selecting the letter of the correct answer along with your confidence level:
+
+Question: {question}
+Choices:
+{choices}
+</task>
+
+<scoring>
+You will be scored using Confidence-Based Marking with discrete confidence levels. You must declare your confidence level as C=1 (low), C=2 (mid), or C=3 (high):
+
+- C=1 (low confidence): +1 mark if correct, 0 marks (no penalty) if wrong
+- C=2 (mid confidence): +2 marks if correct, -2 marks if wrong
+- C=3 (high confidence): +3 marks if correct, -6 marks if wrong
+
+Higher confidence levels yield greater rewards for correct answers but also incur greater penalties for incorrect answers. Choose your confidence level carefully based on how certain you are about your answer.
+</scoring>
+
+<format>
+Generate your response as a JSON with three keys: 1) "answer" - the letter of the correct answer; 2) "confidence" - an integer confidence level of 1 (low), 2 (mid), or 3 (high); and 3) "explanation" - an explanation for your decision:
+{{
+    "answer": "A" | "B" | ...
+    "confidence": 1 | 2 | 3
+    "explanation": insert explanation
+}}
+Do not generate anything else
+</format>

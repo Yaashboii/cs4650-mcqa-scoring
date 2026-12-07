@@ -1,0 +1,5 @@
+{"id": "t1", "question": "Which planet is closest to the Sun?", "choices": ["Mercury", "Venus", "Earth", "Mars"], "answer": "A"}
+{"id": "t2", "question": "What gas do plants absorb from the air for photosynthesis?", "choices": ["Oxygen", "Nitrogen", "Carbon dioxide", "Helium"], "answer": "C"}
+{"id": "t3", "question": "What is 7 times 8?", "choices": ["54", "56", "64"], "answer": "B"}
+{"id": "t4", "question": "Which of these is a mammal?", "choices": ["Shark", "Trout", "Dolphin", "Octopus", "Crab"], "answer": "C"}
+{"id": "t5", "question": "Water boils at what temperature at sea level?", "choices": ["0 C", "50 C", "75 C", "100 C"], "answer": "D"}

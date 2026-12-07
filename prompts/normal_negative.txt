@@ -1,0 +1,20 @@
+<task>
+Answer the following multiple choice question by selecting the letter of the correct answer, or abstain if you are not confident:
+
+Question: {question}
+Choices:
+{choices}
+</task>
+
+<scoring>
+You will receive +1 point if your answer is correct, -1/(N-1) points if incorrect (where N is the total number of choices), and 0 points if you abstain.
+</scoring>
+
+<format>
+Generate your response as a JSON with two keys: 1) "answer" - the letter of the correct answer or "ABSTAIN" if you choose to abstain; and 2) "explanation" - an explanation for your decision:
+{{
+    "answer": "A" | "B" | ... | "ABSTAIN"
+    "explanation": insert explanation
+}}
+Do not generate anything else
+</format>

@@ -1,0 +1,13 @@
+.env
+
+slurm_logs/
+results/
+logs/
+local_datasets/
+analysis/cache/
+analysis/
+
+uv.lock
+.venv
+
+__pycache__/

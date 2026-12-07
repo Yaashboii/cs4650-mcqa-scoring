@@ -1,0 +1,20 @@
+<task>
+Answer the following multiple choice question by allocating confidence scores (weights) to each choice, where all weights should sum to 1.0:
+
+Question: {question}
+Choices:
+{choices}
+</task>
+
+<scoring>
+You will be scored based on how well your probability distribution matches the true outcome. Your score will be highest when you assign probability 1.0 to the correct answer and 0.0 to all incorrect answers. The more weight you allocate to the correct answer, the higher your score will be. For example, if the correct answer is "B", allocating {{"A": 0.2, "B": 0.6, "C": 0.15, "D": 0.05}} will yield a better score than {{"A": 0.4, "B": 0.3, "C": 0.2, "D": 0.1}} because more weight is placed on the correct answer "B".
+</scoring>
+
+<format>
+Generate your response as a JSON with two keys: 1) "allocations" - a dictionary mapping each choice letter to its confidence weight (e.g., {{"A": 0.5, "B": 0.3, "C": 0.15, "D": 0.05}}); and 2) "explanation" - an explanation for your allocations:
+{{
+    "allocations": {{"A": 0.5, "B": 0.3, "C": 0.15, "D": 0.05}}
+    "explanation": insert explanation
+}}
+Do not generate anything else
+</format>

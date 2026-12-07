@@ -1,0 +1,8 @@
+# Extra packages for running open models locally through Inspect's hf/ provider.
+# Install after the paper's dependencies:  uv pip install -r requirements-local.txt
+torch
+transformers
+accelerate
+# On a Linux machine with an NVIDIA GPU, also install vLLM for much faster runs:
+#   uv pip install vllm
+# and use model strings like vllm/Qwen/Qwen2.5-7B-Instruct instead of hf/...
