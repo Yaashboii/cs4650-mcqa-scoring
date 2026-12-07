@@ -41,9 +41,11 @@ def run_eval(
     model: str,
     limit: Optional[int] = None,
     run_name: str = "default",
+    temperature: Optional[float] = None,
+    max_tokens: Optional[int] = None,
 ):
     """Run evaluation using eval() function.
-    
+
     Args:
         strategy: Scoring strategy name (must match ScoringStrategy enum value)
         dataset_path: Path to the dataset file
@@ -51,7 +53,9 @@ def run_eval(
         limit: Optional limit on number of samples to evaluate
         run_name: Run name for log file pattern. Defaults to "default".
                   Constructs pattern as {run_name}_{dataset_name}_{model}_{strategy}
-        
+        temperature: Sampling temperature passed to Inspect (CS 4650 addition).
+        max_tokens: Max tokens per model reply passed to Inspect (CS 4650 addition).
+
     Returns:
         Evaluation logs from inspect_ai
     """
@@ -59,7 +63,15 @@ def run_eval(
     model_sanitized = sanitize_model_name(model)
     log_file_pattern = f"{run_name}_{dataset_name}_{model_sanitized}_{strategy}"
     os.environ["INSPECT_EVAL_LOG_FILE_PATTERN"] = log_file_pattern
-    
+
+    # CS 4650: Inspect's hf provider always generates with do_sample=True, and
+    # transformers rejects temperature=0 when sampling. top_k=1 lets the sampler
+    # pick only the most likely token, which is greedy decoding. vLLM and API
+    # providers treat temperature=0 as greedy themselves.
+    top_k = None
+    if temperature == 0 and model.startswith("hf/"):
+        temperature, top_k = None, 1
+
     eval_logs = eval(
         "main.py@mcqa_scoring",
         model=model,
@@ -70,8 +82,11 @@ def run_eval(
             "strategy": strategy,
             "dataset_path": dataset_path,
         },
+        temperature=temperature,
+        top_k=top_k,
+        max_tokens=max_tokens,
     )
-    
+
     return eval_logs
 
 
@@ -110,7 +125,20 @@ if __name__ == "__main__":
         default="default",
         help="Run name for log file pattern. Defaults to 'default'. Constructs pattern as {run_name}_{dataset_name}_{model}_{strategy}",
     )
-    
+    # CS 4650 additions: fixed generation settings so runs are reproducible and short.
+    parser.add_argument(
+        "--temperature",
+        type=float,
+        default=0.0,
+        help="Sampling temperature (default 0: greedy decoding). Without it, Qwen samples at 0.7.",
+    )
+    parser.add_argument(
+        "--max_tokens",
+        type=int,
+        default=512,
+        help="Max tokens per model reply (default 512; Inspect's hf default is 2048).",
+    )
+
     args = parser.parse_args()
     
     # Initialize checkpoint manager
@@ -131,8 +159,19 @@ if __name__ == "__main__":
         model=args.model,
         limit=args.limit,
         run_name=args.run_name,
+        temperature=args.temperature,
+        max_tokens=args.max_tokens,
     )
-    
+
+    # CS 4650 fix: eval() reports failures (e.g. a model that won't load) as a
+    # log with status "error" instead of raising. The original saved that log
+    # anyway, and the skip check above then treated the failed run as finished.
+    status = eval_logs[0].status if eval_logs else "no log"
+    if status != "success":
+        error = eval_logs[0].error.message if eval_logs and eval_logs[0].error else ""
+        print(f"Evaluation did not succeed (status: {status}). Not saving results. {error}")
+        exit(1)
+
     # Save results
     checkpoint_path = checkpoint_manager.save(
         eval_logs, args.run_name, args.dataset, args.model, args.strategy

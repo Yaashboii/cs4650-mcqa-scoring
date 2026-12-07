@@ -187,10 +187,12 @@ def main():
             print(f"  skipping {key}: its only log is still running")
             continue
         successful = [p for p, status in logs if status == "success"]
-        log_path = (successful or [p for p, _ in logs])[-1]
         if not successful:
-            print(f"  warning: no successful log for {key}; using {log_path.name}", file=sys.stderr)
-        elif len(logs) > 1:
+            print(f"  skipping {key}: no successful log (statuses: "
+                  f"{', '.join(status for _, status in logs)})", file=sys.stderr)
+            continue
+        log_path = successful[-1]
+        if len(logs) > 1:
             print(f"  note: {len(logs)} logs for {key}; using newest successful: {log_path.name}")
 
         log = read_eval_log(log_path, resolve_attachments=True)

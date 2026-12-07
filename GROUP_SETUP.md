@@ -1,9 +1,10 @@
 # CS 4650 group project: setup
 
 This repo is a copy of the code from *Check The Scoreboard* (Balepur et al., EMNLP 2026),
-plus our additions: `scripts/prepare_data.py`, `scripts/extract_results.py`,
-`data/smoke/sample_5.jsonl`, `requirements-local.txt` and this file. The paper's
-code is unchanged except for one bug fix, described under
+plus our additions: `scripts/prepare_data.py`, `scripts/run_grid.py`,
+`scripts/extract_results.py`, `data/smoke/sample_5.jsonl`,
+`requirements-local.txt` and this file. Our few changes to the paper's code
+(a retry bug fix, generation settings, not saving failed runs) are listed under
 [Changes to the paper's code](#changes-to-the-papers-code). Prompts and scorers
 are untouched.
 
@@ -64,7 +65,30 @@ inspect view
 Re-running the same `(run_name, dataset, model, strategy)` is skipped if results exist;
 delete the `.pkl` under `results/` to redo one.
 
-## 5. Extract results to CSV
+## 5. Run the full grid
+
+`scripts/run_grid.py` runs all 80 combinations (8 models x 2 datasets x 5
+schemes) under run_name `main`, smallest model first. Each combination is a
+separate `main.py` run, so one failure doesn't stop the rest.
+
+```bash
+python scripts/run_grid.py --dry_run                 # list what would run / is already done
+python scripts/run_grid.py --provider vllm           # all of it, on a Linux GPU machine
+python scripts/run_grid.py --models 0.5B-Instruct --datasets arc_challenge --strategies normal confidence
+```
+
+- `--provider hf|vllm` sets the model-string prefix. `hf` works on CPU but is
+  very slow (Qwen 0.5B: about 10 minutes per 20 questions); use `vllm` on a GPU.
+- `--models` takes `0.5B`, `0.5B-Instruct`, ... `7B-Instruct`. `--datasets` takes
+  `arc_challenge`, `mmlu` or a path. `--strategies` takes the scheme flags.
+- Restarting: runs whose `results/main/.../<scheme>.pkl` exists are skipped, so
+  after a crash or Ctrl-C just rerun the same command. Failed runs have no
+  `.pkl` and are retried.
+- `--limit N` requires a `--run_name` other than `main`, because `results/` paths
+  don't record the limit, so a 5-question run would otherwise count as the full run.
+- It ends with a done / failed / skipped summary and exits non-zero if anything failed.
+
+## 6. Extract results to CSV
 
 ```bash
 python scripts/extract_results.py              # every log in logs/
@@ -102,3 +126,31 @@ Effect: only questions that needed a retry change. Questions whose first reply
 parsed are scored exactly as before. When comparing with the paper's numbers,
 note that the paper's public code has the original behaviour, so its results
 may include this effect (strong API models rarely need a retry, so likely less).
+
+**`main.py`: new `--temperature` (default 0) and `--max_tokens` (default 512)
+flags**, passed to Inspect's `eval()`. The paper's code set neither, so:
+
+- Qwen sampled with its own defaults (`do_sample: true`, temperature 0.7,
+  top-p 0.8, from the model's `generation_config.json`), and identical prompts
+  got different replies. With temperature 0, decoding is greedy, so runs are
+  reproducible up to floating-point noise from batching: the model handles
+  several questions in one padded batch, and that can flip a near-tie between
+  two tokens. In our test (same 3 questions, run twice), 2 replies were
+  identical and 1 diverged after 219 characters of its explanation. All answers
+  were the same. For bit-exact runs, use batch size 1 (Inspect's
+  `max_connections=1`), which is much slower.
+- Replies could run to 2048 tokens (Inspect's hf default). 512 is plenty for the
+  JSON answer plus explanation and stops rambling replies from wasting time.
+
+With the `hf/` provider, temperature 0 is sent as `top_k=1` instead.
+Inspect's hf provider always sets `do_sample=True`, and transformers rejects
+`temperature=0` while sampling (`ValueError: temperature (=0.0) has to be a
+strictly positive float`). Sampling from only the single most likely token is
+greedy decoding. Other providers (`vllm/`, APIs) get `temperature=0` directly.
+To reproduce the paper's sampling behaviour, run with `--temperature 0.7`.
+
+**`main.py`: failed evaluations are no longer saved as results.** `eval()`
+reports a failure (e.g. a model that won't load) as a log with status
+`error` instead of raising. The original saved it to `results/` anyway, and
+the skip check then treated the failed run as finished, so it was never
+retried. Now `main.py` prints the error and exits with code 1 without saving.
