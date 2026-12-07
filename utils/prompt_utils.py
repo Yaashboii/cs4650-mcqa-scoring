@@ -7,6 +7,8 @@ from pathlib import Path
 from typing import Dict, Any, Optional, Tuple
 from inspect_ai.solver import TaskState, Generate
 
+from utils.answer_logprobs import LOGPROB_STRATEGIES, safe_answer_logprobs
+
 
 def load_prompt_template(strategy: str) -> str:
     """Load prompt template from file.
@@ -164,17 +166,28 @@ async def run_llm_with_prompt(
             if not hasattr(current_state, 'metadata'):
                 current_state.metadata = {}
             current_state.metadata['parsed_json'] = parsed_json
-            
+
+            # CS 4650 addition: the model's probability for each answer letter.
+            if strategy in LOGPROB_STRATEGIES:
+                answer = parsed_json.get("answer") if isinstance(parsed_json, dict) else None
+                current_state.metadata['answer_logprobs'] = safe_answer_logprobs(
+                    current_state.output, response_text, answer, len(choices), str(current_state.model)
+                )
+
             return current_state, parsed_json
         except ValueError as e:
             continue
-    
+
     default_json = _get_default_json(strategy, choices)
-    
+
     if not hasattr(state, 'metadata'):
         state.metadata = {}
     state.metadata['parsed_json'] = default_json
     state.metadata['parse_failed'] = True
-    
+    if strategy in LOGPROB_STRATEGIES:
+        state.metadata['answer_logprobs'] = {
+            "found": False, "note": "no reply parsed as JSON; the default answer was used"
+        }
+
     return state, default_json
 

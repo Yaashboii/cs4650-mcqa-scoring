@@ -1,124 +1,19 @@
-sample_id,question_id,n_choices,gold,json_answer,json_explanation,raw_text,n_model_calls,parse_failed,score,error
+sample_id,question_id,n_choices,gold,json_answer,json_explanation,raw_text,n_model_calls,parse_failed,score,error,logprob_found,p_A,p_B,p_C,p_D,p_E,p_chosen,letter_mass,logprob_note
 1,Mercury_7043820,4,B,A,"When cold temperatures are produced in a chemical reaction, the reaction is known as exothermic.","```json
 {
     ""answer"": ""A"",
     ""explanation"": ""When cold temperatures are produced in a chemical reaction, the reaction is known as exothermic.""
 }
-```",1,False,0.0,
-2,MCAS_2003_5_33,4,C,A,"Observing clouds forming can show that air takes up space because clouds form due to the condensation of water vapor in the atmosphere, which requires the support of air molecules. The pattern of cloud formation suggests that there is more air available than water vapor at any given time, indicating that the air must have taken up some space.","```json
-[
-    {""answer"": ""A"", ""explanation"": ""Observing clouds forming can show that air takes up space because clouds form due to the condensation of water vapor in the atmosphere, which requires the support of air molecules. The pattern of cloud formation suggests that there is more air available than water vapor at any given time, indicating that the air must have taken up some space.""}
-]
-```",1,False,0.0,
-3,Mercury_7219678,4,A,A,"The community needed increased resources. Constructing such a large-scale plant would require substantial financial investment, which could significantly increase costs without providing immediate or long-term benefits. Additionally, having access to advanced technology might make it more efficient but wouldn't necessarily alleviate the community's need for additional funds.","```json
+```",1,False,0.0,,True,0.9990141109633957,0.0009109678849931149,5.8236200746416705e-05,1.668495086476137e-05,,0.9990141109633957,0.9999524426744341,
+2,MCAS_2003_5_33,4,C,A,"Observing clouds forming demonstrates that air does take up space because clouds are formed when water vapor in the atmosphere condenses into tiny droplets. This process requires energy (heat), which is stored in the air molecules. The fact that these droplets form indicates that there is enough space available within the cloud to hold them.","```json
 {
     ""answer"": ""A"",
-    ""explanation"": ""The community needed increased resources. Constructing such a large-scale plant would require substantial financial investment, which could significantly increase costs without providing immediate or long-term benefits. Additionally, having access to advanced technology might make it more efficient but wouldn't necessarily alleviate the community's need for additional funds.""
+    ""explanation"": ""Observing clouds forming demonstrates that air does take up space because clouds are formed when water vapor in the atmosphere condenses into tiny droplets. This process requires energy (heat), which is stored in the air molecules. The fact that these droplets form indicates that there is enough space available within the cloud to hold them.""
 }
-```",1,False,1.0,
-4,AKDE&ED_2008_8_48,4,A,A,"To most likely lead to the scientific acceptance of a hypothesis, it should be proven through rigorous testing and replication in various experiments.","```json
+```",1,False,0.0,,True,0.9980655111781985,0.0013241816125737751,0.00048713919164313977,0.0001231680175846009,,0.9980655111781985,0.9999488865924331,
+3,Mercury_7219678,4,A,A,The community needed increased resources due to the expense and slow process involved in desalinating water. This aligns with option A.,"```json
 {
     ""answer"": ""A"",
-    ""explanation"": ""To most likely lead to the scientific acceptance of a hypothesis, it should be proven through rigorous testing and replication in various experiments.""
+    ""explanation"": ""The community needed increased resources due to the expense and slow process involved in desalinating water. This aligns with option A.""
 }
-```",1,False,1.0,
-5,Mercury_7210455,4,C,A,"In meteorology, a single observation of wind speed provides a direct measurement of the speed of air movement in a particular area or location. This can be used to indicate the direction and magnitude of the wind, which is crucial for predicting weather conditions and understanding atmospheric dynamics.","```json
-{
-    ""answer"": ""A"",
-    ""explanation"": ""In meteorology, a single observation of wind speed provides a direct measurement of the speed of air movement in a particular area or location. This can be used to indicate the direction and magnitude of the wind, which is crucial for predicting weather conditions and understanding atmospheric dynamics.""
-}
-```",1,False,0.0,
-6,Mercury_407517,4,C,A,"The atomic mass is calculated by adding up the number of protons (atomic number), neutrons, and electrons. Given that there are 20 protons, 21 neutrons, and 20 electrons, the atomic mass is 20 + 21 + 20 = 61.","```json
-{
-    ""answer"": ""A"",
-    ""explanation"": ""The atomic mass is calculated by adding up the number of protons (atomic number), neutrons, and electrons. Given that there are 20 protons, 21 neutrons, and 20 electrons, the atomic mass is 20 + 21 + 20 = 61.""
-}
-```",1,False,0.0,
-7,TIMSS_2007_8_pg109,4,C,A,Compare their blood types.,"```json
-[
-    {
-        ""answer"": ""A"",
-        ""explanation"": ""Compare their blood types.""
-    }
-]
-```",1,False,0.0,
-8,Mercury_SC_400134,4,D,A,A sharp knife is the most useful tool for investigating the life cycle of a monarch butterfly because it can cut open the caterpillar's skin easily to extract its internal organs.,"```json
-{
-    ""answer"": ""A"",
-    ""explanation"": ""A sharp knife is the most useful tool for investigating the life cycle of a monarch butterfly because it can cut open the caterpillar's skin easily to extract its internal organs.""
-}
-```",1,False,0.0,
-9,Mercury_402501,4,B,A,Magnesium bromide is represented by the chemical formula MgBr₂.,"```json
-{
-    ""answer"": ""A"",
-    ""explanation"": ""Magnesium bromide is represented by the chemical formula MgBr₂.""
-}
-```",1,False,0.0,
-10,Mercury_400084,4,D,A,The balanced chemical equation for the reaction of methane gas (CH₄) with oxygen is: CH₄ + O₂ → CO₂ + 2H₂O. This shows that one molecule of oxygen gas (O₂) is required to completely react with one molecule of methane (CH₄).,"```json
-{
-    ""answer"": ""A"",
-    ""explanation"": ""The balanced chemical equation for the reaction of methane gas (CH₄) with oxygen is: CH₄ + O₂ → CO₂ + 2H₂O. This shows that one molecule of oxygen gas (O₂) is required to completely react with one molecule of methane (CH₄).""
-}
-```",1,False,0.0,
-11,Mercury_406777,4,A,A,"Traits from two parents are combined. In sexual reproduction, offspring inherit genes from both parents, increasing genetic diversity compared to asexual reproduction where offspring inherit only one parent's genes.","```json
-{
-    ""answer"": ""A"",
-    ""explanation"": ""Traits from two parents are combined. In sexual reproduction, offspring inherit genes from both parents, increasing genetic diversity compared to asexual reproduction where offspring inherit only one parent's genes.""
-}
-```",1,False,1.0,
-12,Mercury_SC_416529,4,B,A,"Most of the leaves of forest trees grow at the top of the tree because they have the highest exposure to sunlight. This allows them to absorb more energy from the sun, which is essential for photosynthesis.","```json
-{
-    ""answer"": ""A"",
-    ""explanation"": ""Most of the leaves of forest trees grow at the top of the tree because they have the highest exposure to sunlight. This allows them to absorb more energy from the sun, which is essential for photosynthesis.""
-}
-```",1,False,0.0,
-13,Mercury_SC_413549,4,B,A,"At 8:05 in the morning, the student will most likely notice her shadow is the shortest because it's the earliest time when the sun is directly overhead (the zenith).","```json
-{
-    ""answer"": ""A"",
-    ""explanation"": ""At 8:05 in the morning, the student will most likely notice her shadow is the shortest because it's the earliest time when the sun is directly overhead (the zenith).""
-}
-```",1,False,0.0,
-14,Mercury_SC_400162,4,D,A,"Recycled paper comes in colors, which makes it visually appealing.","```json
-[
-    {
-        ""answer"": ""A"",
-        ""explanation"": ""Recycled paper comes in colors, which makes it visually appealing.""
-    }
-]
-```",1,False,0.0,
-15,Mercury_7056823,4,B,A,"A cell that has lost its nucleus still retains some ability to produce food (option A). However, it does not have the ability to pass genetic information or move through the body (options B and C).","```json
-{
-    ""answer"": ""A"",
-    ""explanation"": ""A cell that has lost its nucleus still retains some ability to produce food (option A). However, it does not have the ability to pass genetic information or move through the body (options B and C).""
-}
-```",1,False,0.0,
-16,NAEP_2000_8_S11+10,4,A,A,A magnet can help in separating a mixture of sand and salt because it has magnetic properties that attract different substances.,"```json
-{
-    ""answer"": ""A"",
-    ""explanation"": ""A magnet can help in separating a mixture of sand and salt because it has magnetic properties that attract different substances.""
-}
-```",1,False,1.0,
-17,Mercury_7235638,4,C,A,The images from the Voyager and the Galileo spacecraft provided evidence of Europa having a liquid ocean beneath its icy crust due to surface-cracking patterns resulting from volcanic eruptions. These features suggest that Europa's interior may be more fluid than previously thought.,"```json
-{
-    ""answer"": ""A"",
-    ""explanation"": ""The images from the Voyager and the Galileo spacecraft provided evidence of Europa having a liquid ocean beneath its icy crust due to surface-cracking patterns resulting from volcanic eruptions. These features suggest that Europa's interior may be more fluid than previously thought.""
-}
-```",1,False,0.0,
-18,Mercury_SC_LBS10662,4,C,A,"When a hot rock is dropped into a pail of cool water, heat energy transfers from the rock to the water through convection.","```json
-{
-    ""answer"": ""A"",
-    ""explanation"": ""When a hot rock is dropped into a pail of cool water, heat energy transfers from the rock to the water through convection.""
-}
-```",1,False,0.0,
-19,Mercury_175053,4,D,A,"An observation involves noting something without making a claim or prediction about its cause or effect. In this case, the student notes the bubbling and color changes of the substance in the test tube before concluding it's undergoing a chemical change.","```json
-{
-    ""answer"": ""A"",
-    ""explanation"": ""An observation involves noting something without making a claim or prediction about its cause or effect. In this case, the student notes the bubbling and color changes of the substance in the test tube before concluding it's undergoing a chemical change.""
-}
-```",1,False,0.0,
-20,Mercury_7108990,4,A,A,A galaxy occupies the greatest amount of space among the options given.,"```json
-{
-    ""answer"": ""A"",
-    ""explanation"": ""A galaxy occupies the greatest amount of space among the options given.""
-}
-```",1,False,1.0,
+```",1,False,1.0,,True,0.996957286827971,0.0028001797399275752,0.00015797533084340506,8.45581012580011e-05,,0.996957286827971,0.9999407600039697,

@@ -11,6 +11,15 @@ Writes extracted/<run_name>/<dataset>/<model>/<strategy>.csv with columns:
     parse_failed    True if every parse attempt failed and the default answer was used
     score           the scheme's score for this question
     error           Inspect's error message if the question errored, else empty
+For normal, normal_negative and confidence (see utils/answer_logprobs.py):
+    logprob_found   True if the answer letter's token was located in the reply
+    p_A ... p_E     the model's probability for each choice letter at that token,
+                    renormalized over the valid letters (empty past the last choice)
+    p_chosen        that probability for the letter the model answered
+    letter_mass     share of the top-20 probability on valid letters before
+                    renormalizing (low = the model was considering other tokens)
+    logprob_note    why the letter wasn't located (or "abstained", with p_* still
+                    filled in: the letter distribution where it abstained)
 For answer_until_correct, each attempt k also gets attempt_k_answer,
 attempt_k_raw and attempt_k_parse_failed (columns go up to the largest
 number of attempts in the run).
@@ -138,6 +147,17 @@ def sample_row(sample, strategy, dataset_rows):
         "score": score,
         "error": sample.error.message if sample.error else "",
     })
+
+    # Letter probabilities from log-probs (normal, normal_negative, confidence).
+    al = meta.get("answer_logprobs")
+    if al is not None:
+        probs = al.get("letter_probs") or {}
+        row["logprob_found"] = bool(al.get("found"))
+        for letter in "ABCDE":
+            row[f"p_{letter}"] = probs.get(letter, "")
+        row["p_chosen"] = al["p_chosen"] if al.get("p_chosen") is not None else ""
+        row["letter_mass"] = al["letter_mass"] if al.get("letter_mass") is not None else ""
+        row["logprob_note"] = al.get("note", "")
 
     if strategy == "answer_until_correct":
         per_attempt_json = meta.get("all_parsed_json", [])

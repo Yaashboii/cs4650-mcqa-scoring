@@ -2,9 +2,11 @@
 
 This repo is a copy of the code from *Check The Scoreboard* (Balepur et al., EMNLP 2026),
 plus our additions: `scripts/prepare_data.py`, `scripts/run_grid.py`,
-`scripts/extract_results.py`, `data/smoke/sample_5.jsonl`,
-`requirements-local.txt` and this file. Our few changes to the paper's code
-(a retry bug fix, generation settings, not saving failed runs) are listed under
+`scripts/extract_results.py`, `scripts/check_logprobs.py`,
+`utils/answer_logprobs.py`, `data/smoke/sample_5.jsonl`,
+`requirements-local.txt` and this file. Our changes to the paper's code
+(a retry bug fix, generation settings, answer-letter log-probs, not saving
+failed runs) are listed under
 [Changes to the paper's code](#changes-to-the-papers-code). Prompts and scorers
 are untouched.
 
@@ -148,6 +150,41 @@ Inspect's hf provider always sets `do_sample=True`, and transformers rejects
 strictly positive float`). Sampling from only the single most likely token is
 greedy decoding. Other providers (`vllm/`, APIs) get `temperature=0` directly.
 To reproduce the paper's sampling behaviour, run with `--temperature 0.7`.
+
+**Log-probs of the answer letter (`normal`, `normal_negative`, `confidence`).**
+For these schemes `main.py` requests log-probs (top 20 per token), and
+`utils/answer_logprobs.py` finds the token where the model writes the letter in
+`"answer": "..."`. It saves the result in `metadata["answer_logprobs"]`:
+`letter_probs` (each choice letter's probability, renormalized over the valid
+letters), `p_chosen`, `letter_mass` (share of the top-20 probability that fell on
+valid letters), the raw `top_logprobs` at that position, `found` and a `note`
+explaining any problem. `extract_results.py` turns these into the `p_A`…`p_E`,
+`p_chosen`, `letter_mass`, `logprob_found` and `logprob_note` columns. Scores are
+unaffected. Details:
+
+- Qwen's tokenizer writes the letter as its own token (`A`) right after ` "`,
+  and `ABSTAIN` starts with the token `AB` at that position. So in
+  `normal_negative` the probability missing from `letter_mass` is mostly the
+  model leaning towards abstaining (`AB` in `top_logprobs`). For abstentions,
+  `p_*` is still filled in (the letter distribution where it abstained), but
+  `logprob_found` is False.
+- The hf and vllm providers report tokens differently (hf: byte-level BPE
+  strings, and the most likely token rather than the one generated; vllm: plain
+  text and the generated token). The code converts both to bytes and matches
+  them against the reply. Unit tests cover both formats, but **vllm has not been
+  run for real yet**. On the GPU machine, before the grid, run a few questions
+  and then `python scripts/check_logprobs.py --run <run_name> --strategy normal`,
+  which recomputes the letter probabilities with transformers and compares.
+- Precision: models run in bfloat16 (the default for both providers), so stored
+  probabilities differ from exact float32 ones by up to about 0.03 when the
+  model isn't near-certain. They come from the same computation that produced
+  the answer and the stated confidence.
+- Cost: log-probs are stored for every token, which makes logs about 20x
+  larger: roughly 80 MB per 1,000-question run in `logs/` and 400 MB in
+  `results/` (the `.pkl` is an uncompressed copy of the log), so about 23 GB for
+  the 48 log-prob runs. With `--provider hf` on a GPU, keeping every step's
+  logits also needs a lot of memory (roughly 0.3 to 0.6 MB per generated token
+  per question in a batch), so prefer vllm.
 
 **`main.py`: failed evaluations are no longer saved as results.** `eval()`
 reports a failure (e.g. a model that won't load) as a log with status

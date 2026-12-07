@@ -9,6 +9,7 @@ from utils.load_mcqa_task import load_mcqa_dataset
 from utils.enums import ScoringStrategy
 from utils.factory import get_scorer_and_solver, parse_strategy
 from utils.checkpoint import CheckpointManager, sanitize_model_name, extract_dataset_name
+from utils.answer_logprobs import LOGPROB_STRATEGIES, TOP_LOGPROBS
 
 
 @task
@@ -72,6 +73,11 @@ def run_eval(
     if temperature == 0 and model.startswith("hf/"):
         temperature, top_k = None, 1
 
+    # CS 4650: log-probs for the answer letter (see utils/answer_logprobs.py).
+    logprob_args = {}
+    if strategy in LOGPROB_STRATEGIES:
+        logprob_args = {"logprobs": True, "top_logprobs": TOP_LOGPROBS}
+
     eval_logs = eval(
         "main.py@mcqa_scoring",
         model=model,
@@ -85,6 +91,7 @@ def run_eval(
         temperature=temperature,
         top_k=top_k,
         max_tokens=max_tokens,
+        **logprob_args,
     )
 
     return eval_logs
