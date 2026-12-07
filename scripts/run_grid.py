@@ -3,8 +3,8 @@
 Each combination is one `python main.py ...` run, so a crash in one run can't
 take down the rest. Runs go smallest model first (all datasets and schemes for a
 model before the next model). A run whose results/<run_name>/<dataset>/<model>/
-<strategy>.pkl already exists is skipped, so after a crash or Ctrl-C just run
-the same command again. main.py only writes that .pkl when the eval succeeded,
+<strategy>.json marker already exists is skipped, so after a crash or Ctrl-C just
+run the same command again. main.py only writes the marker when the eval succeeded,
 so failed runs are retried.
 
 Examples:
@@ -132,7 +132,7 @@ def main():
             t0 = time.time()
             result = subprocess.run(cmd, cwd=REPO)
             minutes = (time.time() - t0) / 60
-            # Trust the .pkl, not just the exit code: main.py writes it only on success.
+            # Trust the marker, not just the exit code: main.py writes it only on success.
             if result.returncode == 0 and checkpoints.exists(args.run_name, dataset, model_str, strategy):
                 print(f"{label}: done in {minutes:.1f} min")
                 done.append(f"{label} ({minutes:.1f} min)")

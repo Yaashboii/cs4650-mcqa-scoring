@@ -6,7 +6,7 @@ fixed seed, and writes them in the format the mcqa-scoring repo expects:
 Extra fields (id, subject) are kept for analysis; the loader ignores them.
 
 Each dataset goes in its own folder because the repo names result files after
-the dataset's parent folder (results/<run>/<folder>/<model>/<scheme>.pkl).
+the dataset's parent folder (results/<run>/<folder>/<model>/<scheme>.json).
 
 Usage:
     python scripts/prepare_data.py            # writes data/arc_challenge/test_1000.jsonl, data/mmlu/test_1000.jsonl

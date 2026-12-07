@@ -1,6 +1,6 @@
 """Checkpoint utilities for saving and loading evaluation results."""
 
-import pickle
+import json
 from pathlib import Path
 from typing import Optional, Any
 
@@ -38,9 +38,14 @@ def sanitize_model_name(model: str) -> str:
 
 class CheckpointManager:
     """Manages checkpoint saving and loading for evaluation results.
-    
+
     Checkpoints are saved with the structure:
-    {base_dir}/{run_name}/{dataset_name}/{model_sanitized}/{strategy}.pkl
+    {base_dir}/{run_name}/{dataset_name}/{model_sanitized}/{strategy}.json
+
+    CS 4650 change: the paper pickled the whole EvalLog here (about 400 MB per
+    1,000-question run once log-probs are on), duplicating the .eval file in
+    logs/. Nothing read it back; only its existence was checked, to skip
+    finished runs. The checkpoint is now a small JSON marker pointing to the log.
     """
     
     def __init__(self, base_dir: str = "results"):
@@ -72,7 +77,7 @@ class CheckpointManager:
         dataset_name = extract_dataset_name(dataset_path)
         model_sanitized = sanitize_model_name(model)
         checkpoint_dir = self.base_dir / run_name / dataset_name / model_sanitized
-        return checkpoint_dir / f"{strategy}.pkl"
+        return checkpoint_dir / f"{strategy}.json"
     
     def exists(
         self,
@@ -103,24 +108,42 @@ class CheckpointManager:
         model: str,
         strategy: str,
     ) -> Path:
-        """Save checkpoint.
-        
+        """Save checkpoint: a small JSON marker for a finished run.
+
         Args:
-            data: Data to save (typically eval_logs)
+            data: eval_logs returned by inspect_ai.eval (only a summary is kept)
             run_name: Run name identifier
             dataset_path: Path to the dataset file
             model: Model name
             strategy: Strategy name
-            
+
         Returns:
             Path to the saved checkpoint file
         """
         checkpoint_path = self.get_checkpoint_path(run_name, dataset_path, model, strategy)
         checkpoint_path.parent.mkdir(parents=True, exist_ok=True)
-        
-        with open(checkpoint_path, "wb") as f:
-            pickle.dump(data, f)
-        
+
+        log = data[0]
+        results = log.results
+        marker = {
+            "status": log.status,
+            "log": log.location,  # the full .eval log (samples, log-probs, ...)
+            "run_name": run_name,
+            "dataset": dataset_path,
+            "model": model,
+            "strategy": strategy,
+            "total_samples": results.total_samples if results else None,
+            "completed_samples": results.completed_samples if results else None,
+            "metrics": {
+                score.name: {name: metric.value for name, metric in score.metrics.items()}
+                for score in (results.scores if results else [])
+            },
+            "started_at": log.stats.started_at,
+            "completed_at": log.stats.completed_at,
+        }
+        with open(checkpoint_path, "w", encoding="utf-8") as f:
+            json.dump(marker, f, indent=2)
+
         return checkpoint_path
     
     def load(
@@ -139,16 +162,17 @@ class CheckpointManager:
             strategy: Strategy name
             
         Returns:
-            Loaded data from checkpoint
-            
+            The marker dict (use its "log" path with inspect_ai.log.read_eval_log
+            for the full results)
+
         Raises:
             FileNotFoundError: If checkpoint does not exist
         """
         checkpoint_path = self.get_checkpoint_path(run_name, dataset_path, model, strategy)
-        
+
         if not checkpoint_path.exists():
             raise FileNotFoundError(f"Checkpoint not found: {checkpoint_path}")
-        
-        with open(checkpoint_path, "rb") as f:
-            return pickle.load(f)
+
+        with open(checkpoint_path, encoding="utf-8") as f:
+            return json.load(f)
 

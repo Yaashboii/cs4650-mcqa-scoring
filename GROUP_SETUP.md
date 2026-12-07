@@ -6,7 +6,7 @@ plus our additions: `scripts/prepare_data.py`, `scripts/run_grid.py`,
 `utils/answer_logprobs.py`, `data/smoke/sample_5.jsonl`,
 `requirements-local.txt` and this file. Our changes to the paper's code
 (a retry bug fix, generation settings, answer-letter log-probs, not saving
-failed runs) are listed under
+failed runs, small result markers instead of pickles) are listed under
 [Changes to the paper's code](#changes-to-the-papers-code). Prompts and scorers
 are untouched.
 
@@ -38,7 +38,7 @@ parent folder, so two files in one folder would overwrite each other's results.
 python main.py --strategy normal --dataset data/smoke/sample_5.jsonl --model mockllm/model --run_name smoke
 ```
 
-It should end with `Results saved to results/smoke/smoke/mockllm_model/normal.pkl`.
+It should end with `Results saved to results/smoke/smoke/mockllm_model/normal.json`.
 The score is 0 because the mock model doesn't answer; that's expected.
 
 ## 4. First real run
@@ -64,8 +64,10 @@ inspect view
 | Confidence-Based Marking | `confidence` |
 | Answer Until Correct | `answer_until_correct` |
 
-Re-running the same `(run_name, dataset, model, strategy)` is skipped if results exist;
-delete the `.pkl` under `results/` to redo one.
+Re-running the same `(run_name, dataset, model, strategy)` is skipped if its marker
+`results/<run_name>/<dataset>/<model>/<strategy>.json` exists; delete that file to
+redo one. The marker is small (status, metrics, path of the log); the full
+results are the `.eval` log in `logs/`.
 
 ## 5. Run the full grid
 
@@ -83,9 +85,10 @@ python scripts/run_grid.py --models 0.5B-Instruct --datasets arc_challenge --str
   very slow (Qwen 0.5B: about 10 minutes per 20 questions); use `vllm` on a GPU.
 - `--models` takes `0.5B`, `0.5B-Instruct`, ... `7B-Instruct`. `--datasets` takes
   `arc_challenge`, `mmlu` or a path. `--strategies` takes the scheme flags.
-- Restarting: runs whose `results/main/.../<scheme>.pkl` exists are skipped, so
-  after a crash or Ctrl-C just rerun the same command. Failed runs have no
-  `.pkl` and are retried.
+- Restarting: runs whose `results/main/.../<scheme>.json` marker exists are
+  skipped, so after a crash or Ctrl-C just rerun the same command. Failed runs
+  have no marker and are retried.
+- Before the first grid run on any backend, do [section 7](#7-verifying-a-new-backend).
 - `--limit N` requires a `--run_name` other than `main`, because `results/` paths
   don't record the limit, so a 5-question run would otherwise count as the full run.
 - It ends with a done / failed / skipped summary and exits non-zero if anything failed.
@@ -102,6 +105,45 @@ question: `question_id` (the dataset's own id), `gold`, every parsed JSON field
 as `json_<key>`, `raw_text` (what the model actually wrote), `n_model_calls`,
 `parse_failed`, `score`. For `answer_until_correct` each attempt *k* also gets
 `attempt_k_answer`, `attempt_k_raw` and `attempt_k_parse_failed`.
+
+For `normal`, `normal_negative` and `confidence` there are also the model's
+answer-letter probabilities: `p_A`…`p_E`, `p_chosen`, `letter_mass`,
+`logprob_found`, `logprob_note`. For `confidence`, also the probabilities of
+the three confidence levels at the digit the model wrote: `p_conf_1`,
+`p_conf_2`, `p_conf_3` (renormalized over 1-3), `conf_logprob_found`,
+`conf_logprob_note`. See "Log-probs" under
+[Changes to the paper's code](#changes-to-the-papers-code).
+
+## 7. Verifying a new backend
+
+Do this before **any** grid run on a backend that hasn't been verified on that
+machine (vllm, mlx, a new GPU box). The log-probs are only trustworthy if the
+values are read at the right token, and that depends on how the backend
+reports tokens. A wrong backend could fill 48 runs with bad probabilities.
+
+```bash
+# 1. three questions each for the answer letter and the confidence digit
+python main.py --strategy normal --dataset data/arc_challenge/test_1000.jsonl \
+  --model <provider>/Qwen/Qwen2.5-0.5B-Instruct --limit 3 --run_name backendtest
+python main.py --strategy confidence --dataset data/arc_challenge/test_1000.jsonl \
+  --model <provider>/Qwen/Qwen2.5-0.5B-Instruct --limit 3 --run_name backendtest
+# 2. compare the stored probabilities with a direct transformers computation
+python scripts/check_logprobs.py --run backendtest --strategy normal
+python scripts/check_logprobs.py --run backendtest --strategy confidence
+```
+
+Both must print `PASS`. Notes:
+
+- It works with any provider prefix (`hf/`, `vllm/`, `mlx/`, ...). If the
+  backend's model name isn't a model transformers can load (e.g. an MLX
+  conversion like `mlx-community/...-4bit`), add `--reference Qwen/Qwen2.5-0.5B-Instruct`.
+- Quantized models (e.g. 4-bit MLX) really do have different probabilities,
+  so a FAIL there may be the quantization, not a bug. Verify the backend with a
+  full-precision model first. If you then run quantized models, say so in the
+  report.
+- On `FAIL` with values not found, read `logprob_note` / `conf_logprob_note` in
+  `python scripts/extract_results.py --run backendtest`. On `FAIL` with large
+  differences, don't start the grid; the values are being read wrongly.
 
 Use these CSVs, not `output.completion` in the logs: the solvers overwrite
 `output.completion` (and the model-call records in the log) with the parsed
@@ -168,20 +210,23 @@ unaffected. Details:
   model leaning towards abstaining (`AB` in `top_logprobs`). For abstentions,
   `p_*` is still filled in (the letter distribution where it abstained), but
   `logprob_found` is False.
-- The hf and vllm providers report tokens differently (hf: byte-level BPE
-  strings, and the most likely token rather than the one generated; vllm: plain
-  text and the generated token). The code converts both to bytes and matches
-  them against the reply. Unit tests cover both formats, but **vllm has not been
-  run for real yet**. On the GPU machine, before the grid, run a few questions
-  and then `python scripts/check_logprobs.py --run <run_name> --strategy normal`,
-  which recomputes the letter probabilities with transformers and compares.
+- Providers report tokens differently (hf: byte-level BPE strings, and the most
+  likely token rather than the one generated; vllm: plain text and the generated
+  token). The code detects the format from the tokens themselves, so any
+  provider prefix works, converts tokens to bytes and matches them against the
+  reply. Unit tests cover both formats, but **only hf has been run for real**.
+  Verify every other backend first: [section 7](#7-verifying-a-new-backend).
+- Confidence digits: for the `confidence` scheme, `extract_results.py` reads
+  the same way the probabilities of `1`, `2`, `3` at the digit in
+  `"confidence": N` (Qwen writes the digit as its own token after a space
+  token), from the log-probs stored in the `.eval` log. Nothing extra is stored
+  during the run.
 - Precision: models run in bfloat16 (the default for both providers), so stored
   probabilities differ from exact float32 ones by up to about 0.03 when the
   model isn't near-certain. They come from the same computation that produced
   the answer and the stated confidence.
 - Cost: log-probs are stored for every token, which makes logs about 20x
-  larger: roughly 80 MB per 1,000-question run in `logs/` and 400 MB in
-  `results/` (the `.pkl` is an uncompressed copy of the log), so about 23 GB for
+  larger: roughly 80 MB per 1,000-question run in `logs/`, so about 4 GB for
   the 48 log-prob runs. With `--provider hf` on a GPU, keeping every step's
   logits also needs a lot of memory (roughly 0.3 to 0.6 MB per generated token
   per question in a batch), so prefer vllm.
@@ -191,3 +236,16 @@ reports a failure (e.g. a model that won't load) as a log with status
 `error` instead of raising. The original saved it to `results/` anyway, and
 the skip check then treated the failed run as finished, so it was never
 retried. Now `main.py` prints the error and exits with code 1 without saving.
+
+**`utils/checkpoint.py`: `results/` holds small JSON markers, not pickles.**
+The paper pickled the whole Inspect log to
+`results/<run>/<dataset>/<model>/<strategy>.pkl`, an uncompressed copy of the
+`.eval` file in `logs/` (about 400 MB per 1,000-question run with log-probs, so
+roughly 19 GB for the 48 log-prob runs). Nothing in this repo reads those
+pickles: `CheckpointManager.load()` is never called, and `main.py` and
+`run_grid.py` only check whether the file exists, to skip finished runs.
+`extract_results.py` and `check_logprobs.py` read `logs/`. So the checkpoint is
+now `<strategy>.json` (about 0.5 KB): status, sample counts, metrics, timestamps
+and the path of the `.eval` log. Skipping works as before. The log path is
+absolute, so it is only correct on the machine that ran it; the log's file
+name (`<timestamp>_<run>_<dataset>_<model>_<strategy>.eval`) is what matters.

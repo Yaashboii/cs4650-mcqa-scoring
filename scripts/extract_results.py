@@ -20,6 +20,10 @@ For normal, normal_negative and confidence (see utils/answer_logprobs.py):
                     renormalizing (low = the model was considering other tokens)
     logprob_note    why the letter wasn't located (or "abstained", with p_* still
                     filled in: the letter distribution where it abstained)
+For confidence, also, from the digit in "confidence": N:
+    conf_logprob_found          True if the digit's token was located
+    p_conf_1, p_conf_2, p_conf_3  probability of each level, renormalized over 1-3
+    conf_logprob_note           why it wasn't located
 For answer_until_correct, each attempt k also gets attempt_k_answer,
 attempt_k_raw and attempt_k_parse_failed (columns go up to the largest
 number of attempts in the run).
@@ -47,6 +51,7 @@ sys.path.insert(0, str(REPO))
 
 from inspect_ai.log import read_eval_log  # noqa: E402
 
+from utils.answer_logprobs import CONFIDENCE_LEVELS, safe_confidence_logprobs  # noqa: E402
 from utils.checkpoint import extract_dataset_name, sanitize_model_name  # noqa: E402
 from utils.prompt_utils import parse_json_response  # noqa: E402
 
@@ -109,6 +114,21 @@ def group_into_attempts(raw_texts, n_attempts):
     return attempts
 
 
+def confidence_row(sample, meta, parsed, raw_texts):
+    """Confidence-digit probabilities from the parsed reply's log-probs."""
+    if meta.get("parse_failed"):
+        return {"found": False, "note": "no reply parsed as JSON; the default answer was used"}
+    calls = [e for e in sample.events
+             if type(e).__name__ == "ModelEvent" and e.output is not None and e.output.choices]
+    if not calls or not raw_texts:
+        return {"found": False, "note": "no model call in the log"}
+    if len(calls) != len(raw_texts):
+        return {"found": False, "note": f"{len(calls)} model calls but {len(raw_texts)} raw replies; "
+                                        "can't tell which call was parsed"}
+    # The parsed reply is the last call (run_llm_with_prompt stops at the first that parses).
+    return safe_confidence_logprobs(calls[-1].output, raw_texts[-1], parsed.get("confidence"))
+
+
 def cell(value):
     if isinstance(value, (list, dict)):
         return json.dumps(value, ensure_ascii=False)
@@ -158,6 +178,14 @@ def sample_row(sample, strategy, dataset_rows):
         row["p_chosen"] = al["p_chosen"] if al.get("p_chosen") is not None else ""
         row["letter_mass"] = al["letter_mass"] if al.get("letter_mass") is not None else ""
         row["logprob_note"] = al.get("note", "")
+
+    # Confidence-level probabilities, computed here from the log-probs in the log.
+    if strategy == "confidence":
+        conf = confidence_row(sample, meta, parsed, raw_texts)
+        row["conf_logprob_found"] = bool(conf.get("found"))
+        for level in CONFIDENCE_LEVELS:
+            row[f"p_conf_{level}"] = (conf.get("probs") or {}).get(level, "")
+        row["conf_logprob_note"] = conf.get("note", "")
 
     if strategy == "answer_until_correct":
         per_attempt_json = meta.get("all_parsed_json", [])
