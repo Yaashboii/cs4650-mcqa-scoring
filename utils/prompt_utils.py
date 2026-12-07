@@ -146,9 +146,18 @@ async def run_llm_with_prompt(
         current_prompt = formatted_prompt
         
         current_state.user_prompt.text = current_prompt
+        # CS 4650 fix (not in the paper's code): generate() appends each reply to
+        # state.messages, and the original never removed them, so every retry (and
+        # every later answer_until_correct attempt) showed the model its own earlier
+        # replies after the prompt, and it chatted instead of answering in JSON.
+        # Each call now sees only the current prompt.
+        current_state.messages = [m for m in current_state.messages if m.role != "assistant"]
         current_state = await generate(current_state)
-        
+
         response_text = current_state.output.completion
+        # Solvers later overwrite output.completion with the parsed answer, and the
+        # history is reset above, so keep every raw reply here for analysis.
+        current_state.metadata.setdefault('raw_outputs', []).append(response_text)
         try:
             parsed_json = parse_json_response(response_text)
             

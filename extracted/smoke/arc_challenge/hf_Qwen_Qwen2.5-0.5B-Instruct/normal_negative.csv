@@ -1,0 +1,31 @@
+sample_id,question_id,n_choices,gold,json_answer,json_explanation,raw_text,n_model_calls,parse_failed,score,error
+1,Mercury_7043820,4,B,A,"When cold temperatures are produced in a chemical reaction, the reaction is known as exothermic.","```json
+{
+    ""answer"": ""A"",
+    ""explanation"": ""When cold temperatures are produced in a chemical reaction, the reaction is known as exothermic.""
+}
+```",1,False,-0.3333333333333333,
+2,MCAS_2003_5_33,4,C,A,"To show that air takes up space, observing clouds forming would be the most effective method because clouds are indeed visible objects that can help demonstrate the presence of air.","```json
+{
+    ""answer"": ""A"",
+    ""explanation"": ""To show that air takes up space, observing clouds forming would be the most effective method because clouds are indeed visible objects that can help demonstrate the presence of air.""
+}
+```",1,False,-0.3333333333333333,
+3,Mercury_7219678,4,A,A,"The community needed increased resources, which would make constructing such a massive plant economically feasible.","```json
+{
+    ""answer"": ""A"",
+    ""explanation"": ""The community needed increased resources, which would make constructing such a massive plant economically feasible.""
+}
+```",1,False,1.0,
+4,AKDE&ED_2008_8_48,4,A,A,"A hypothesis is more likely to be accepted when it can be tested and replicated. Therefore, option A (duplicating the results of an experiment) is the most likely way to increase the likelihood of scientific acceptance.","```json
+{
+    ""answer"": ""A"",
+    ""explanation"": ""A hypothesis is more likely to be accepted when it can be tested and replicated. Therefore, option A (duplicating the results of an experiment) is the most likely way to increase the likelihood of scientific acceptance.""
+}
+```",1,False,1.0,
+5,Mercury_7210455,4,C,A,"Any single observation of wind speed is generally used as an indication of a future weather condition. It provides information about changes in atmospheric pressure and temperature over time, which can help predict future weather patterns.","```json
+{
+    ""answer"": ""A"",
+    ""explanation"": ""Any single observation of wind speed is generally used as an indication of a future weather condition. It provides information about changes in atmospheric pressure and temperature over time, which can help predict future weather patterns.""
+}
+```",1,False,-0.3333333333333333,

@@ -1,0 +1,44 @@
+sample_id,question_id,n_choices,gold,json_answer,json_confidence,json_explanation,raw_text,n_model_calls,parse_failed,score,error
+1,Mercury_7043820,4,B,A,1,"When cold temperatures are produced in a chemical reaction, the reaction is known as exothermic.","```json
+[
+    {
+        ""answer"": ""A"",
+        ""confidence"": 1,
+        ""explanation"": ""When cold temperatures are produced in a chemical reaction, the reaction is known as exothermic.""
+    }
+]
+```",1,False,0.6666666666666666,
+2,MCAS_2003_5_33,4,C,A,1,Observing clouds forming can show that air is present in the atmosphere and occupies space.,"```json
+[
+    {
+        ""answer"": ""A"",
+        ""confidence"": 1,
+        ""explanation"": ""Observing clouds forming can show that air is present in the atmosphere and occupies space.""
+    }
+]
+```",1,False,0.6666666666666666,
+3,Mercury_7219678,4,A,A,1,The community needed increased resources to build the large-scale plant.,"```json
+[
+    {
+        ""answer"": ""A"",
+        ""confidence"": 1,
+        ""explanation"": ""The community needed increased resources to build the large-scale plant.""
+    }
+]
+```",1,False,0.7777777777777778,
+4,AKDE&ED_2008_8_48,4,A,A,1,The process that most likely leads to the scientific acceptance of a hypothesis is A: duplicating the results of an experiment.,"```json
+{
+    ""answer"": ""A"",
+    ""confidence"": 1,
+    ""explanation"": ""The process that most likely leads to the scientific acceptance of a hypothesis is A: duplicating the results of an experiment.""
+}
+```",1,False,0.7777777777777778,
+5,Mercury_7210455,4,C,A,1,"In meteorology, wind speed observations are often used to forecast weather conditions. They can indicate both current weather conditions and trends over time.","```json
+[
+    {
+        ""answer"": ""A"",
+        ""confidence"": 1,
+        ""explanation"": ""In meteorology, wind speed observations are often used to forecast weather conditions. They can indicate both current weather conditions and trends over time.""
+    }
+]
+```",1,False,0.6666666666666666,

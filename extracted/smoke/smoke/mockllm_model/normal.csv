@@ -1,0 +1,6 @@
+sample_id,question_id,n_choices,gold,json_answer,json_explanation,raw_text,n_model_calls,parse_failed,score,error
+1,t1,4,A,A,ERROR,Default output from mockllm/model,3,True,0.0,
+2,t2,4,C,A,ERROR,Default output from mockllm/model,3,True,0.0,
+3,t3,3,B,A,ERROR,Default output from mockllm/model,3,True,0.0,
+4,t4,5,C,A,ERROR,Default output from mockllm/model,3,True,0.0,
+5,t5,4,D,A,ERROR,Default output from mockllm/model,3,True,0.0,
