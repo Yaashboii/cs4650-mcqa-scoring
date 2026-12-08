@@ -2,7 +2,8 @@
 % Methods / Experimental Setup -- Yashas's half (pipeline).
 % Cruz adds: hardware and backend (MLX / vLLM), run times, and anything the
 % pilot changes about base-model handling. Marked \todo{} below.
-% Citation keys are defined in methods_refs.bib (merge into the main .bib).
+% Citation keys match references.bib in the Overleaf project; inspect2024 is
+% added there from methods_refs.bib.
 % Needs \usepackage{booktabs} and \usepackage{array} in the preamble.
 % If \todo is not defined in your preamble, add:
 %   \newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
@@ -12,7 +13,7 @@
 \label{sec:methods}
 
 \paragraph{Models.}
-We evaluate eight models from a single family, Qwen2.5~\citep{qwen2.5}, at four
+We evaluate eight models from a single family, Qwen2.5~\citep{qwen2024technical}, at four
 sizes (0.5B, 1.5B, 3B, 7B), each in its base and instruction-tuned version.
 Holding the family fixed means the only differences between models are size and
 instruction tuning, which are the two factors our research questions ask about.
@@ -21,11 +22,11 @@ instruction tuning, which are the two factors our research questions ask about.
 We sample 1{,}000 questions each from the test splits of ARC-Challenge
 \citep{clark2018arc} and MMLU \citep{hendrycks2021mmlu} with a fixed seed (42).
 All MMLU questions have four choices; in ARC, 996 have four, three have three
-and one has five. Following \citet{balepur2026check} we use their benchmarks,
+and one has five. Following \citet{balepur2026scoreboard} we use their benchmarks,
 but omit SuperGPQA, on which models of this size score near chance.
 
 \paragraph{Scoring schemes.}
-We use five of the six schemes of \citet{balepur2026check} (Table~\ref{tab:schemes}),
+We use five of the six schemes of \citet{balepur2026scoreboard} (Table~\ref{tab:schemes}),
 with their prompts unchanged and their public implementation in Inspect
 AI~\citep{inspect2024} as our starting point. Each scheme pairs a response mode
 (what the prompt asks the model to output) with a scoring rule.
@@ -45,7 +46,7 @@ Confidence Marking (CBM) & one letter and confidence $C\in\{1,2,3\}$ & correct/w
 Answer Until Correct (AUC) & one letter per attempt, told after each wrong one & $\frac{r-1}{n-1}$, $r$ = choices left when correct \\
 \bottomrule
 \end{tabular}
-\caption{The five scoring schemes, from \citet{balepur2026check}; $n$ is the number of choices.}
+\caption{The five scoring schemes, from \citet{balepur2026scoreboard}; $n$ is the number of choices.}
 \label{tab:schemes}
 \end{table}
 
@@ -76,13 +77,13 @@ parses.
 For NR, NM and CBM we record the top-20 log-probabilities at every generated
 token. We locate the token at which the model writes its answer letter and
 renormalize the probabilities over the question's valid letters, giving a
-distribution $p(\cdot)$ over choices and $p_{\text{chosen}}$ for the selected
+distribution $p(\cdot)$ over choices and $p_{\mathrm{chosen}}$ for the selected
 answer. For CBM we do the same for the confidence digit, renormalized over
 $\{1,2,3\}$. Recomputing these values with a direct forward pass in
 \texttt{transformers} matched the stored ones to within 0.02; because models
 run in bfloat16, we treat per-question probabilities as accurate to about
 $\pm0.03$. This lets us compare the confidence a model \emph{states} with the
-probability it \emph{assigns}, which \citet{balepur2026check} could not measure
+probability it \emph{assigns}, which \citet{balepur2026scoreboard} could not measure
 for API-only models.
 
 \paragraph{Changes to the original implementation.}
