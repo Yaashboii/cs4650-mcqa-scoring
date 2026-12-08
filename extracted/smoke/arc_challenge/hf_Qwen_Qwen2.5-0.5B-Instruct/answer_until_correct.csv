@@ -1,10 +1,10 @@
-sample_id,question_id,n_choices,gold,json_answer,json_explanation,raw_text,n_model_calls,parse_failed,score,error,attempt_1_answer,attempt_1_raw,attempt_1_parse_failed,attempt_2_answer,attempt_2_raw,attempt_2_parse_failed,attempt_3_answer,attempt_3_raw,attempt_3_parse_failed,attempt_4_answer,attempt_4_raw,attempt_4_parse_failed
+sample_id,question_id,n_choices,gold,json_answer,json_explanation,raw_text,n_model_calls,parse_failed,parse_errors,errored,score,error,attempt_1_answer,attempt_1_raw,attempt_1_parse_failed,attempt_2_answer,attempt_2_raw,attempt_2_parse_failed,attempt_3_answer,attempt_3_raw,attempt_3_parse_failed,attempt_4_answer,attempt_4_raw,attempt_4_parse_failed
 1,Mercury_7043820,4,B,A,Exothermic,"```json
 {
     ""answer"": ""A"",
     ""explanation"": ""Exothermic""
 }
-```",6,False,0.0,,A,"```json
+```",6,False,,False,0.0,,A,"```json
 {
     ""answer"": ""A"",
     ""explanation"": ""Exothermic refers to a process where heat energy is released into the surroundings. When cold temperatures are produced in a chemical reaction, it indicates that heat energy has been released, which is characteristic of exothermic reactions.""
@@ -38,7 +38,7 @@ Therefore, the correct answer is A. exothermic.",False,A,"```json
     ""answer"": ""A"",
     ""explanation"": ""Observing clouds forming can show that air does take up space because clouds are formed by condensation, which requires air to exist.""
 }
-```",4,False,0.0,,A,"```json
+```",4,False,,False,0.0,,A,"```json
 {
     ""answer"": ""A"",
     ""explanation"": ""Observing clouds forming shows that air does take up space because clouds form due to the weight of atmospheric pressure.""
@@ -67,7 +67,7 @@ The correct answer is A. Observing clouds forming demonstrates that air does ind
     ""answer"": ""A"",
     ""explanation"": ""The community needed increased resources due to the cost of constructing the large-scale plant.""
 }
-```",1,False,1.0,,A,"```json
+```",1,False,,False,1.0,,A,"```json
 {
     ""answer"": ""A"",
     ""explanation"": ""The community needed increased resources due to the cost of constructing the large-scale plant.""
@@ -80,7 +80,7 @@ The correct answer is A. Observing clouds forming demonstrates that air does ind
 }
 ```
 
-This solution directly addresses the question by focusing on the importance of replication in science, which is key to scientific acceptance of hypotheses. The concept of replication allows researchers to test their findings and ensure they are reliable, thus contributing to broader scientific understanding and acceptance.",1,False,1.0,,A,"```json
+This solution directly addresses the question by focusing on the importance of replication in science, which is key to scientific acceptance of hypotheses. The concept of replication allows researchers to test their findings and ensure they are reliable, thus contributing to broader scientific understanding and acceptance.",1,False,,False,1.0,,A,"```json
 {
     ""answer"": ""A"",
     ""explanation"": ""A hypothesis can be most likely to become accepted if it is supported by evidence and replicated by others, leading to a larger body of research that supports its validity.""
@@ -93,7 +93,7 @@ This solution directly addresses the question by focusing on the importance of r
     ""answer"": ""A"",
     ""explanation"": ""It is an indication of a future weather condition.""
 }
-```",4,False,0.0,,A,"```json
+```",4,False,,False,0.0,,A,"```json
 {
     ""answer"": ""A"",
     ""explanation"": ""An observation of wind speed can be considered an indication of a future weather condition because it provides information about changes in air pressure or temperature that could influence wind patterns.""

@@ -1,0 +1,7 @@
+sample_id,question_id,n_choices,gold,json_eliminated,json_explanation,raw_text,n_model_calls,parse_failed,parse_errors,errored,score,error
+1,Mercury_7043820,4,B,[],ERROR,"{""eliminated"": [1, 2, 3], ""explanation"": ""The reaction is exothermic""}
+",3,True,"""eliminated"" is not a list of choice letters (ABCD): [1, 2, 3] | ""eliminated"" is not a list of choice letters (ABCD): [1, 2, 3] | ""eliminated"" is not a list of choice letters (ABCD): [1, 2, 3]",False,0.0,
+2,MCAS_2003_5_33,4,C,[],ERROR,"{""eliminated"": [1, 2, 3, 4, 5], ""explanation"": ""Air has no color and cannot be seen, yet it takes up space. What could be done to show that air takes up space? Options: A. observe clouds forming, B. measure the air temperature, C. blow up a beach ball or balloon, D. weigh a glass before and after it is filled with water.""}
+",3,True,"""eliminated"" is not a list of choice letters (ABCD): [1, 2, 3, 4, 5] | ""eliminated"" is not a list of choice letters (ABCD): [1, 2, 3, 4, 5] | ""eliminated"" is not a list of choice letters (ABCD): [1, 2, 3, 4, 5]",False,0.0,
+3,Mercury_7219678,4,A,[],ERROR,"{""eliminated"": [1, 2, 3, 4, 5], ""explanation"": ""The community needed to ease social pressures to construct a large-scale plant to remove salt from the bay water.""}
+",3,True,"""eliminated"" is not a list of choice letters (ABCD): [1, 2, 3, 4, 5] | ""eliminated"" is not a list of choice letters (ABCD): [1, 2, 3, 4, 5] | ""eliminated"" is not a list of choice letters (ABCD): [1, 2, 3, 4, 5]",False,0.0,

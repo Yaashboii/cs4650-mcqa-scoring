@@ -3,7 +3,8 @@
 Run this on every new backend (vllm, mlx, a new machine) before any grid run:
 see "Verifying a new backend" in GROUP_SETUP.md. It takes a few questions from
 a run's .eval log, feeds the same prompt plus the model's reply up to the value
-through transformers, and compares:
+through transformers (with --prefill, the reply starts with the prefill, which
+the model also saw as the start of its turn), and compares:
   - the answer-letter probabilities saved in metadata["answer_logprobs"], and
   - for the confidence scheme, the confidence-level (1/2/3) probabilities that
     extract_results.py computes from the log.
@@ -123,7 +124,8 @@ def main():
         if args.strategy == "confidence":
             calls = [e for e in s.events if type(e).__name__ == "ModelEvent" and e.output is not None and e.output.choices]
             parsed = meta.get("parsed_json") or {}
-            conf = safe_confidence_logprobs(calls[-1].output, reply, parsed.get("confidence")) if calls else {}
+            conf = (safe_confidence_logprobs(calls[-1].output, reply, parsed.get("confidence"),
+                                             meta.get("prefill", "")) if calls else {})
             if conf.get("probs"):
                 direct = direct_probs(model, tok, prompt, reply, CONFIDENCE_KEY, CONFIDENCE_LEVELS)
                 diffs.append(compare("confidence", conf["probs"], direct))

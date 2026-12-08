@@ -1,4 +1,4 @@
-sample_id,question_id,n_choices,gold,json_answer,json_confidence,json_explanation,raw_text,n_model_calls,parse_failed,score,error,logprob_found,p_A,p_B,p_C,p_D,p_E,p_chosen,letter_mass,logprob_note,conf_logprob_found,p_conf_1,p_conf_2,p_conf_3,conf_logprob_note
+sample_id,question_id,n_choices,gold,json_answer,json_confidence,json_explanation,raw_text,n_model_calls,parse_failed,parse_errors,errored,score,error,logprob_found,p_A,p_B,p_C,p_D,p_E,p_chosen,letter_mass,logprob_note,conf_logprob_found,p_conf_1,p_conf_2,p_conf_3,conf_logprob_note
 1,Mercury_7043820,4,B,A,1,"When cold temperatures are produced in a chemical reaction, the reaction is known as exothermic.","```json
 [
     {
@@ -7,7 +7,7 @@ sample_id,question_id,n_choices,gold,json_answer,json_confidence,json_explanatio
         ""explanation"": ""When cold temperatures are produced in a chemical reaction, the reaction is known as exothermic.""
     }
 ]
-```",1,False,0.6666666666666666,,True,0.9643774321642794,0.025698089671472846,0.009453801121476606,0.0004706770427711446,,0.9643774321642794,0.999456607290225,,True,0.9952334476534304,0.00015770604792722694,0.004608846298642318,
+```",1,False,,False,0.6666666666666666,,True,0.9643774321642794,0.025698089671472846,0.009453801121476606,0.0004706770427711446,,0.9643774321642794,0.999456607290225,,True,0.9952334476534304,0.00015770604792722694,0.004608846298642318,
 2,MCAS_2003_5_33,4,C,A,1,Observing clouds forming can indeed show that air does take up space because clouds are formed when water vapor condenses into tiny droplets in the atmosphere.,"```json
 [
     {
@@ -16,7 +16,7 @@ sample_id,question_id,n_choices,gold,json_answer,json_confidence,json_explanatio
         ""explanation"": ""Observing clouds forming can indeed show that air does take up space because clouds are formed when water vapor condenses into tiny droplets in the atmosphere.""
     }
 ]
-```",1,False,0.6666666666666666,,True,0.8541066398864805,0.03311412275173449,0.09002025581794963,0.022758981543835325,,0.8541066398864805,0.9993721917468965,,True,0.9928257979690478,0.0004845936087580263,0.006689608422194147,
+```",1,False,,False,0.6666666666666666,,True,0.8541066398864805,0.03311412275173449,0.09002025581794963,0.022758981543835325,,0.8541066398864805,0.9993721917468965,,True,0.9928257979690478,0.0004845936087580263,0.006689608422194147,
 3,Mercury_7219678,4,A,A,1,"The community needed increased resources. Constructing a large-scale plant to remove salt from the bay water would require significant investment in equipment and infrastructure, which could lead to higher costs and slower construction timelines.","```json
 [
     {
@@ -25,4 +25,4 @@ sample_id,question_id,n_choices,gold,json_answer,json_confidence,json_explanatio
         ""explanation"": ""The community needed increased resources. Constructing a large-scale plant to remove salt from the bay water would require significant investment in equipment and infrastructure, which could lead to higher costs and slower construction timelines.""
     }
 ]
-```",1,False,0.7777777777777778,,True,0.9264771320880184,0.05226481108942704,0.016967899876200527,0.004290156946353949,,0.9264771320880184,0.9994334124187825,,True,0.9929762734756439,0.00033310651468254263,0.006690620009673572,
+```",1,False,,False,0.7777777777777778,,True,0.9264771320880184,0.05226481108942704,0.016967899876200527,0.004290156946353949,,0.9264771320880184,0.9994334124187825,,True,0.9929762734756439,0.00033310651468254263,0.006690620009673572,

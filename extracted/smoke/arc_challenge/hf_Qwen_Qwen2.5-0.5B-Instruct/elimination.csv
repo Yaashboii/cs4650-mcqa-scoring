@@ -1,4 +1,4 @@
-sample_id,question_id,n_choices,gold,json_eliminated,json_explanation,raw_text,n_model_calls,parse_failed,score,error
+sample_id,question_id,n_choices,gold,json_eliminated,json_explanation,raw_text,n_model_calls,parse_failed,parse_errors,errored,score,error
 1,Mercury_7043820,4,B,"[""A"", ""B"", ""C""]",The correct answer is A. exothermic. This term describes a process where heat energy is released into a system at the expense of work done.,"```json
 [
     {
@@ -6,7 +6,7 @@ sample_id,question_id,n_choices,gold,json_eliminated,json_explanation,raw_text,n
         ""explanation"": ""The correct answer is A. exothermic. This term describes a process where heat energy is released into a system at the expense of work done.""
     }
 ]
-```",1,False,0.0,
+```",1,False,,False,0.0,
 2,MCAS_2003_5_33,4,C,"[""A"", ""B""]","Observing clouds forming does not demonstrate that air takes up space; rather, it shows the formation of clouds which require space.","```json
 [
     {
@@ -14,7 +14,7 @@ sample_id,question_id,n_choices,gold,json_eliminated,json_explanation,raw_text,n
         ""explanation"": ""Observing clouds forming does not demonstrate that air takes up space; rather, it shows the formation of clouds which require space.""
     }
 ]
-```",1,False,0.6666666666666666,
+```",1,False,,False,0.6666666666666666,
 3,Mercury_7219678,4,A,"[""A"", ""B"", ""C"", ""D""]","The correct answer is B. Having access to advanced technology would make it easier to implement a salt removal plant, thus reducing costs and making the project more feasible.","```json
 [
     {
@@ -22,7 +22,7 @@ sample_id,question_id,n_choices,gold,json_eliminated,json_explanation,raw_text,n
         ""explanation"": ""The correct answer is B. Having access to advanced technology would make it easier to implement a salt removal plant, thus reducing costs and making the project more feasible.""
     }
 ]
-```",1,False,0.0,
+```",1,False,,False,0.0,
 4,AKDE&ED_2008_8_48,4,A,"[""A"", ""B""]",The correct answer is C. Developing a theory based on the data is what leads to the scientific acceptance of a hypothesis.,"```json
 [
     {
@@ -30,7 +30,7 @@ sample_id,question_id,n_choices,gold,json_eliminated,json_explanation,raw_text,n
         ""explanation"": ""The correct answer is C. Developing a theory based on the data is what leads to the scientific acceptance of a hypothesis.""
     }
 ]
-```",1,False,0.0,
+```",1,False,,False,0.0,
 5,Mercury_7210455,4,C,"[""A""]","The statement 'Any single observation of wind speed' refers to a single piece of information rather than a continuous representation of past conditions. Therefore, it cannot be considered an indication of a future weather condition, the amount of humidity, or the existing climate.","```json
 [
     {
@@ -40,4 +40,4 @@ sample_id,question_id,n_choices,gold,json_eliminated,json_explanation,raw_text,n
         ""explanation"": ""The statement 'Any single observation of wind speed' refers to a single piece of information rather than a continuous representation of past conditions. Therefore, it cannot be considered an indication of a future weather condition, the amount of humidity, or the existing climate.""
     }
 ]
-```",1,False,0.3333333333333333,
+```",1,False,,False,0.3333333333333333,

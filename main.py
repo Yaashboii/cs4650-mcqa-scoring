@@ -10,6 +10,7 @@ from utils.enums import ScoringStrategy
 from utils.factory import get_scorer_and_solver, parse_strategy
 from utils.checkpoint import CheckpointManager, sanitize_model_name, extract_dataset_name
 from utils.answer_logprobs import LOGPROB_STRATEGIES, TOP_LOGPROBS
+from utils import prefill as prefill_utils
 
 
 @task
@@ -17,6 +18,7 @@ def mcqa_scoring(
     strategy: str,
     dataset_path: str,
     limit: Optional[int] = None,
+    prefill: bool = False,
 ):
     """Task that loads a dataset and runs evaluation with specified scoring strategy.
     
@@ -24,7 +26,10 @@ def mcqa_scoring(
         strategy: Scoring strategy name (must match ScoringStrategy enum value)
         dataset_path: Path to the dataset file
         limit: Optional limit on number of samples to evaluate
+        prefill: Start each reply with the scheme's JSON opening (CS 4650
+            addition, utils/prefill.py). A task argument so the log records it.
     """
+    prefill_utils.set_enabled(prefill)
     scoring_strategy = parse_strategy(strategy)
     dataset = load_mcqa_dataset(dataset_path)
     scorer, solver = get_scorer_and_solver(scoring_strategy)
@@ -44,6 +49,7 @@ def run_eval(
     run_name: str = "default",
     temperature: Optional[float] = None,
     max_tokens: Optional[int] = None,
+    prefill: bool = True,
 ):
     """Run evaluation using eval() function.
 
@@ -56,6 +62,7 @@ def run_eval(
                   Constructs pattern as {run_name}_{dataset_name}_{model}_{strategy}
         temperature: Sampling temperature passed to Inspect (CS 4650 addition).
         max_tokens: Max tokens per model reply passed to Inspect (CS 4650 addition).
+        prefill: Response prefill and JSON stop sequences (CS 4650 addition).
 
     Returns:
         Evaluation logs from inspect_ai
@@ -78,20 +85,35 @@ def run_eval(
     if strategy in LOGPROB_STRATEGIES:
         logprob_args = {"logprobs": True, "top_logprobs": TOP_LOGPROBS}
 
+    # CS 4650: response prefill and stop sequences (see utils/prefill.py).
+    prefill_args = {}
+    if prefill:
+        prefill_args["stop_seqs"] = prefill_utils.STOP_SEQS
+        if model.startswith("hf/"):
+            prefill_utils.patch_hf_provider()
+        elif model.startswith("vllm/"):
+            prefill_args["extra_body"] = prefill_utils.vllm_extra_body(model.split("/", 1)[1])
+
     eval_logs = eval(
         "main.py@mcqa_scoring",
         model=model,
         limit=limit,
         retry_on_error=5,
-        no_fail_on_error=True,
+        # CS 4650 fix: the original passed no_fail_on_error=True, which is the
+        # CLI flag's name; eval() silently ignored it, so one question that kept
+        # erroring failed the whole run. Errored questions are now recorded as
+        # errors (excluded from Inspect's metrics; see extract_results.py).
+        fail_on_error=False,
         task_args={
             "strategy": strategy,
             "dataset_path": dataset_path,
+            "prefill": prefill,
         },
         temperature=temperature,
         top_k=top_k,
         max_tokens=max_tokens,
         **logprob_args,
+        **prefill_args,
     )
 
     return eval_logs
@@ -145,6 +167,14 @@ if __name__ == "__main__":
         default=512,
         help="Max tokens per model reply (default 512; Inspect's hf default is 2048).",
     )
+    parser.add_argument(
+        "--prefill",
+        action=argparse.BooleanOptionalAction,
+        default=True,
+        help="Start each reply with the scheme's JSON opening, e.g. {\"answer\": \", and stop "
+             "at the end of the JSON (default on; --no-prefill for the paper's behaviour). "
+             "See utils/prefill.py.",
+    )
 
     args = parser.parse_args()
     
@@ -168,6 +198,7 @@ if __name__ == "__main__":
         run_name=args.run_name,
         temperature=args.temperature,
         max_tokens=args.max_tokens,
+        prefill=args.prefill,
     )
 
     # CS 4650 fix: eval() reports failures (e.g. a model that won't load) as a
@@ -178,6 +209,11 @@ if __name__ == "__main__":
         error = eval_logs[0].error.message if eval_logs and eval_logs[0].error else ""
         print(f"Evaluation did not succeed (status: {status}). Not saving results. {error}")
         exit(1)
+
+    errored = sum(1 for s in (eval_logs[0].samples or []) if s.error)
+    if errored:
+        print(f"WARNING: {errored} question(s) errored and are not in the score; "
+              "see the 'errored' column from scripts/extract_results.py.")
 
     # Save results
     checkpoint_path = checkpoint_manager.save(

@@ -29,6 +29,10 @@ ABSTAIN starts with the token "AB" at that position, and the confidence digit is
 its own token ("1") after a separate space token. A token that also carries a
 prefix (e.g. '"A') is handled by comparing alternatives after the same prefix.
 
+With a response prefill (main.py --prefill, utils/prefill.py), the reply we
+parse is the prefill plus the model's continuation, but the provider reports
+log-probs only for the continuation, so the walk starts after the prefill.
+
 Nothing here raises: problems are recorded in the result's "note".
 """
 
@@ -95,12 +99,14 @@ def _content(output):
     return choice.logprobs.content if choice is not None and choice.logprobs else None
 
 
-def value_probs(content, reply, key, options, field):
+def value_probs(content, reply, key, options, field, prefill=""):
     """Probability of each option at the token where `key`'s value starts.
 
     key: compiled regex ending right where the value starts.
     options: allowed values, each a single character (compared case-insensitively).
     field: the JSON field's name, for notes.
+    prefill: text at the start of `reply` that was part of the prompt, not
+        generated (no log-probs); the tokens in `content` start after it.
     Returns a dict; "located" says whether the value's token was found.
     """
     res = {"located": False, "note": "", "value_in_reply": None, "token_index": None,
@@ -115,11 +121,18 @@ def value_probs(content, reply, key, options, field):
     res["value_in_reply"] = reply[match.end():match.end() + 1]
     target = len(reply[:match.end()].encode("utf-8"))  # byte offset of the value
     text = reply.encode("utf-8")
+    start_offset = len(prefill.encode("utf-8"))
+    if not reply.startswith(prefill):
+        res["note"] = "the reply doesn't start with the prefill"
+        return res
+    if target < start_offset:
+        res["note"] = f'the "{field}" value is inside the prefill'
+        return res
     bpe = _is_bpe(content)
     res["token_format"] = "byte-level BPE" if bpe else "plain text"
 
     # Walk positions until we reach the token holding the value.
-    offset, pos, prefix = 0, None, b""
+    offset, pos, prefix = start_offset, None, b""
     for i, lp in enumerate(content):
         start = offset
         for cand in [lp] + list(lp.top_logprobs or []):
@@ -159,11 +172,11 @@ def value_probs(content, reply, key, options, field):
     return res
 
 
-def answer_logprobs(output, reply, parsed_answer, n_choices, model_name=None):
+def answer_logprobs(output, reply, parsed_answer, n_choices, model_name=None, prefill=""):
     """Answer-letter probabilities for metadata["answer_logprobs"]. Always returns a dict."""
     chosen = str(parsed_answer or "").strip().upper()
     valid = list(string.ascii_uppercase[:n_choices])
-    v = value_probs(_content(output), reply, ANSWER_KEY, valid, "answer")
+    v = value_probs(_content(output), reply, ANSWER_KEY, valid, "answer", prefill)
     result = {"found": False, "note": v["note"], "chosen": chosen, "token_index": v["token_index"],
               "answer_token": v["token"], "token_format": v["token_format"],
               "letter_probs": v["probs"], "letter_mass": v["mass"], "p_chosen": None,
@@ -184,10 +197,10 @@ def answer_logprobs(output, reply, parsed_answer, n_choices, model_name=None):
     return result
 
 
-def confidence_logprobs(output, reply, stated_confidence):
+def confidence_logprobs(output, reply, stated_confidence, prefill=""):
     """Probabilities of confidence levels 1-3 at the confidence digit. Always returns a dict."""
     stated = str(stated_confidence).strip()
-    v = value_probs(_content(output), reply, CONFIDENCE_KEY, CONFIDENCE_LEVELS, "confidence")
+    v = value_probs(_content(output), reply, CONFIDENCE_KEY, CONFIDENCE_LEVELS, "confidence", prefill)
     result = {"found": False, "note": v["note"], "stated": stated, "token_index": v["token_index"],
               "token": v["token"], "probs": v["probs"], "mass": v["mass"]}
     if not v["located"]:
@@ -210,9 +223,9 @@ def _safe(fn, *args):
         return {"found": False, "note": f"error reading log-probs: {ex!r}"}
 
 
-def safe_answer_logprobs(output, reply, parsed_answer, n_choices, model_name=None):
-    return _safe(answer_logprobs, output, reply, parsed_answer, n_choices, model_name)
+def safe_answer_logprobs(output, reply, parsed_answer, n_choices, model_name=None, prefill=""):
+    return _safe(answer_logprobs, output, reply, parsed_answer, n_choices, model_name, prefill)
 
 
-def safe_confidence_logprobs(output, reply, stated_confidence):
-    return _safe(confidence_logprobs, output, reply, stated_confidence)
+def safe_confidence_logprobs(output, reply, stated_confidence, prefill=""):
+    return _safe(confidence_logprobs, output, reply, stated_confidence, prefill)

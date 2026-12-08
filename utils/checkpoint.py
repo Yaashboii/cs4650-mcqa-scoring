@@ -134,6 +134,7 @@ class CheckpointManager:
             "strategy": strategy,
             "total_samples": results.total_samples if results else None,
             "completed_samples": results.completed_samples if results else None,
+            "errored_samples": sum(1 for s in (log.samples or []) if s.error),
             "metrics": {
                 score.name: {name: metric.value for name, metric in score.metrics.items()}
                 for score in (results.scores if results else [])

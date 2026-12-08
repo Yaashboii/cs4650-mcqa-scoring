@@ -1,19 +1,19 @@
-sample_id,question_id,n_choices,gold,json_answer,json_explanation,raw_text,n_model_calls,parse_failed,score,error,logprob_found,p_A,p_B,p_C,p_D,p_E,p_chosen,letter_mass,logprob_note
+sample_id,question_id,n_choices,gold,json_answer,json_explanation,raw_text,n_model_calls,parse_failed,parse_errors,errored,score,error,logprob_found,p_A,p_B,p_C,p_D,p_E,p_chosen,letter_mass,logprob_note
 1,Mercury_7043820,4,B,A,"When cold temperatures are produced in a chemical reaction, the reaction is known as exothermic.","```json
 {
     ""answer"": ""A"",
     ""explanation"": ""When cold temperatures are produced in a chemical reaction, the reaction is known as exothermic.""
 }
-```",1,False,-0.3333333333333333,,True,0.9990810830897903,0.0008039865181047036,9.602245051658612e-05,1.89079415884328e-05,,0.9990810830897903,0.9839470011801162,
+```",1,False,,False,-0.3333333333333333,,True,0.9990810830897903,0.0008039865181047036,9.602245051658612e-05,1.89079415884328e-05,,0.9990810830897903,0.9839470011801162,
 2,MCAS_2003_5_33,4,C,A,"Observing clouds forming demonstrates that air does take up space because clouds are formed when water vapor in the atmosphere condenses into tiny droplets. This process involves the movement of air molecules, which can be observed through the formation of visible cloud patterns.","```json
 {
     ""answer"": ""A"",
     ""explanation"": ""Observing clouds forming demonstrates that air does take up space because clouds are formed when water vapor in the atmosphere condenses into tiny droplets. This process involves the movement of air molecules, which can be observed through the formation of visible cloud patterns.""
 }
-```",1,False,-0.3333333333333333,,True,0.9971315463668436,0.0016987005699054347,0.0009092488936736058,0.00026050416957730906,,0.9971315463668436,0.962502757476834,
+```",1,False,,False,-0.3333333333333333,,True,0.9971315463668436,0.0016987005699054347,0.0009092488936736058,0.00026050416957730906,,0.9971315463668436,0.962502757476834,
 3,Mercury_7219678,4,A,A,The community needed increased resources due to the cost and time required to build and operate such a large-scale plant.,"```json
 {
     ""answer"": ""A"",
     ""explanation"": ""The community needed increased resources due to the cost and time required to build and operate such a large-scale plant.""
 }
-```",1,False,1.0,,True,0.9976558647939734,0.0021823483767093787,9.588565004877912e-05,6.590117926842895e-05,,0.9976558647939734,0.9769827669149844,
+```",1,False,,False,1.0,,True,0.9976558647939734,0.0021823483767093787,9.588565004877912e-05,6.590117926842895e-05,,0.9976558647939734,0.9769827669149844,

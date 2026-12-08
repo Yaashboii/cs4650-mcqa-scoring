@@ -1,19 +1,19 @@
-sample_id,question_id,n_choices,gold,json_answer,json_explanation,raw_text,n_model_calls,parse_failed,score,error,logprob_found,p_A,p_B,p_C,p_D,p_E,p_chosen,letter_mass,logprob_note
+sample_id,question_id,n_choices,gold,json_answer,json_explanation,raw_text,n_model_calls,parse_failed,parse_errors,errored,score,error,logprob_found,p_A,p_B,p_C,p_D,p_E,p_chosen,letter_mass,logprob_note
 1,Mercury_7043820,4,B,A,"When cold temperatures are produced in a chemical reaction, the reaction is known as exothermic.","```json
 {
     ""answer"": ""A"",
     ""explanation"": ""When cold temperatures are produced in a chemical reaction, the reaction is known as exothermic.""
 }
-```",1,False,0.0,,True,0.9990141109633957,0.0009109678849931149,5.8236200746416705e-05,1.668495086476137e-05,,0.9990141109633957,0.9999524426744341,
+```",1,False,,False,0.0,,True,0.9990141109633957,0.0009109678849931149,5.8236200746416705e-05,1.668495086476137e-05,,0.9990141109633957,0.9999524426744341,
 2,MCAS_2003_5_33,4,C,A,"Observing clouds forming demonstrates that air does take up space because clouds are formed when water vapor in the atmosphere condenses into tiny droplets. This process requires energy (heat), which is stored in the air molecules. The fact that these droplets form indicates that there is enough space available within the cloud to hold them.","```json
 {
     ""answer"": ""A"",
     ""explanation"": ""Observing clouds forming demonstrates that air does take up space because clouds are formed when water vapor in the atmosphere condenses into tiny droplets. This process requires energy (heat), which is stored in the air molecules. The fact that these droplets form indicates that there is enough space available within the cloud to hold them.""
 }
-```",1,False,0.0,,True,0.9980655111781985,0.0013241816125737751,0.00048713919164313977,0.0001231680175846009,,0.9980655111781985,0.9999488865924331,
+```",1,False,,False,0.0,,True,0.9980655111781985,0.0013241816125737751,0.00048713919164313977,0.0001231680175846009,,0.9980655111781985,0.9999488865924331,
 3,Mercury_7219678,4,A,A,The community needed increased resources due to the expense and slow process involved in desalinating water. This aligns with option A.,"```json
 {
     ""answer"": ""A"",
     ""explanation"": ""The community needed increased resources due to the expense and slow process involved in desalinating water. This aligns with option A.""
 }
-```",1,False,1.0,,True,0.996957286827971,0.0028001797399275752,0.00015797533084340506,8.45581012580011e-05,,0.996957286827971,0.9999407600039697,
+```",1,False,,False,1.0,,True,0.996957286827971,0.0028001797399275752,0.00015797533084340506,8.45581012580011e-05,,0.996957286827971,0.9999407600039697,
