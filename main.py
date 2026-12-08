@@ -10,6 +10,7 @@ from utils.enums import ScoringStrategy
 from utils.factory import get_scorer_and_solver, parse_strategy
 from utils.checkpoint import CheckpointManager, sanitize_model_name, extract_dataset_name
 from utils.answer_logprobs import LOGPROB_STRATEGIES, TOP_LOGPROBS
+from utils.mlx_provider import mlx_provider  # noqa: F401
 
 
 @task
@@ -121,6 +122,11 @@ if __name__ == "__main__":
         help="Model name to use for evaluation",
     )
     parser.add_argument(
+        "--provider",
+        choices=["hf", "vllm", "mlx", "mockllm"],
+        help="Optional provider prefix; model strings may also include it directly",
+    )
+    parser.add_argument(
         "--limit",
         type=int,
         default=None,
@@ -147,6 +153,15 @@ if __name__ == "__main__":
     )
 
     args = parser.parse_args()
+
+    if args.provider:
+        providers = ("hf", "vllm", "mlx", "mockllm")
+        model_provider = args.model.partition("/")[0]
+        if model_provider in providers:
+            if model_provider != args.provider:
+                parser.error(f"--model uses {model_provider!r}, but --provider is {args.provider!r}")
+        else:
+            args.model = f"{args.provider}/{args.model}"
     
     # Initialize checkpoint manager
     checkpoint_manager = CheckpointManager(base_dir="results")
