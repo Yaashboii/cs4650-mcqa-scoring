@@ -6,10 +6,16 @@ Writes extracted/<run_name>/<dataset>/<model>/<strategy>.csv with columns:
     n_choices, gold
     json_<key>      every key of the final parsed JSON (lists/dicts as JSON strings)
     raw_text        the model's own text from its final call (metadata["raw_outputs"],
-                    or the assistant messages in logs made before our retry fix)
+                    or the assistant messages in logs made before our retry fix);
+                    with --prefill it starts with the prefill, e.g. {"answer": "
     n_model_calls   model calls for this question (JSON-parse retries count)
     parse_failed    True if every parse attempt failed and the default answer was used
-    score           the scheme's score for this question
+    parse_errors    why each rejected reply was rejected (not JSON, or unusable, e.g.
+                    "answer" not a choice letter), separated by " | "
+    errored         True if the question raised an error (after Inspect's retries).
+                    Its score is left empty, and Inspect leaves it out of the run's
+                    metrics, so it never looks like an ordinary 0.
+    score           the scheme's score for this question (empty if errored)
     error           Inspect's error message if the question errored, else empty
 For normal, normal_negative and confidence (see utils/answer_logprobs.py):
     logprob_found   True if the answer letter's token was located in the reply
@@ -53,7 +59,7 @@ from inspect_ai.log import read_eval_log  # noqa: E402
 
 from utils.answer_logprobs import CONFIDENCE_LEVELS, safe_confidence_logprobs  # noqa: E402
 from utils.checkpoint import extract_dataset_name, sanitize_model_name  # noqa: E402
-from utils.prompt_utils import parse_json_response  # noqa: E402
+from utils.prompt_utils import check_reply  # noqa: E402
 
 # run_llm_with_prompt tries this many times before using the default JSON.
 MAX_PARSE_ATTEMPTS = 3
@@ -86,24 +92,21 @@ def load_dataset_rows(dataset_path):
         return [json.loads(line) for line in f if line.strip()]
 
 
-def try_parse(text):
-    try:
-        parse_json_response(text)
-        return True
-    except ValueError:
-        return False
+def usable(text, strategy, n_choices):
+    """Whether run_llm_with_prompt accepts this reply (valid JSON and usable)."""
+    return check_reply(text, strategy, n_choices)[1] is None
 
 
-def group_into_attempts(raw_texts, n_attempts):
+def group_into_attempts(raw_texts, n_attempts, strategy, n_choices):
     """Split one question's model calls into answer_until_correct attempts.
 
-    Mirrors run_llm_with_prompt: an attempt ends at the first reply that
-    parses, or after MAX_PARSE_ATTEMPTS replies that don't.
+    Mirrors run_llm_with_prompt: an attempt ends at the first usable reply,
+    or after MAX_PARSE_ATTEMPTS replies that aren't.
     """
     attempts, current = [], []
     for text in raw_texts:
         current.append(text)
-        if try_parse(text) or len(current) == MAX_PARSE_ATTEMPTS:
+        if usable(text, strategy, n_choices) or len(current) == MAX_PARSE_ATTEMPTS:
             attempts.append(current)
             current = []
     if current:
@@ -126,7 +129,8 @@ def confidence_row(sample, meta, parsed, raw_texts):
         return {"found": False, "note": f"{len(calls)} model calls but {len(raw_texts)} raw replies; "
                                         "can't tell which call was parsed"}
     # The parsed reply is the last call (run_llm_with_prompt stops at the first that parses).
-    return safe_confidence_logprobs(calls[-1].output, raw_texts[-1], parsed.get("confidence"))
+    return safe_confidence_logprobs(calls[-1].output, raw_texts[-1], parsed.get("confidence"),
+                                    meta.get("prefill", ""))
 
 
 def cell(value):
@@ -164,7 +168,9 @@ def sample_row(sample, strategy, dataset_rows):
         "raw_text": raw_texts[-1] if raw_texts else "",
         "n_model_calls": len(raw_texts),
         "parse_failed": bool(meta.get("parse_failed", False)),
-        "score": score,
+        "parse_errors": " | ".join(meta.get("parse_errors", [])),
+        "errored": sample.error is not None,
+        "score": "" if sample.error is not None else score,
         "error": sample.error.message if sample.error else "",
     })
 
@@ -189,11 +195,12 @@ def sample_row(sample, strategy, dataset_rows):
 
     if strategy == "answer_until_correct":
         per_attempt_json = meta.get("all_parsed_json", [])
-        groups = group_into_attempts(raw_texts, len(per_attempt_json))
+        n_choices = len(sample.choices or [])
+        groups = group_into_attempts(raw_texts, len(per_attempt_json), strategy, n_choices)
         for k, (group, pj) in enumerate(zip(groups, per_attempt_json), start=1):
             row[f"attempt_{k}_answer"] = pj.get("answer", "")
             row[f"attempt_{k}_raw"] = group[-1]
-            row[f"attempt_{k}_parse_failed"] = not try_parse(group[-1])
+            row[f"attempt_{k}_parse_failed"] = not usable(group[-1], strategy, n_choices)
     return row
 
 
@@ -251,8 +258,9 @@ def main():
         out_path = args.out / run_name / dataset / model / f"{strategy}.csv"
         write_csv(rows, out_path)
         n_failed = sum(r["parse_failed"] for r in rows)
+        n_errored = sum(r["errored"] for r in rows)
         print(f"{out_path.relative_to(args.out.parent) if args.out.is_relative_to(REPO) else out_path}: "
-              f"{len(rows)} rows, {n_failed} parse failures")
+              f"{len(rows)} rows, {n_failed} parse failures, {n_errored} errored")
 
 
 if __name__ == "__main__":

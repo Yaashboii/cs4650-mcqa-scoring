@@ -6,7 +6,9 @@ plus our additions: `scripts/prepare_data.py`, `scripts/run_grid.py`,
 `utils/answer_logprobs.py`, `data/smoke/sample_5.jsonl`,
 `requirements-local.txt` and this file. Our changes to the paper's code
 (a retry bug fix, generation settings, answer-letter log-probs, not saving
-failed runs, small result markers instead of pickles) are listed under
+failed runs, small result markers instead of pickles, response prefill and
+stop sequences, reply validation, errored questions no longer failing a run)
+are listed under
 [Changes to the paper's code](#changes-to-the-papers-code). Prompts and scorers
 are untouched.
 
@@ -106,7 +108,11 @@ python scripts/extract_results.py --run smoke  # one run_name
 This writes `extracted/<run_name>/<dataset>/<model>/<strategy>.csv`, one row per
 question: `question_id` (the dataset's own id), `gold`, every parsed JSON field
 as `json_<key>`, `raw_text` (what the model actually wrote), `n_model_calls`,
-`parse_failed`, `score`. For `answer_until_correct` each attempt *k* also gets
+`parse_failed`, `parse_errors` (why each rejected reply was rejected),
+`errored`, `score`. **`errored` True means the question raised an error** (after
+Inspect's 5 retries). Its `score` is left empty, and Inspect leaves it out of
+the run's mean, so don't count it as a 0. `main.py` prints a warning, and the
+`results/` marker has `errored_samples`. For `answer_until_correct` each attempt *k* also gets
 `attempt_k_answer`, `attempt_k_raw` and `attempt_k_parse_failed`.
 
 For `normal`, `normal_negative` and `confidence` there are also the model's
@@ -135,7 +141,12 @@ python scripts/check_logprobs.py --run backendtest --strategy normal
 python scripts/check_logprobs.py --run backendtest --strategy confidence
 ```
 
-Both must print `PASS`. Notes:
+Both must print `PASS`. Also check that the backend supports `--prefill` (on by
+default): in `python scripts/extract_results.py --run backendtest`, every
+`raw_text` must start with `{"answer": "` followed directly by a letter, end with
+the closing `}` of the JSON, and have `parse_failed` False. If the reply repeats
+the prefill, or loses its closing `"}`, the backend doesn't continue the final
+assistant message or drops stop strings; see "Response prefill" below. Notes:
 
 - It works with any provider prefix (`hf/`, `vllm/`, `mlx/`, ...). If the
   backend's model name isn't a model transformers can load (e.g. an MLX
@@ -150,7 +161,10 @@ Both must print `PASS`. Notes:
 
 Use these CSVs, not `output.completion` in the logs: the solvers overwrite
 `output.completion` (and the model-call records in the log) with the parsed
-answer, so the log only shows e.g. `"A"`, not the model's text.
+answer, so the log only shows e.g. `"A"`, not the model's text. Likewise, the
+logged *inputs* of model calls point at the prompt message the solver keeps
+editing, so in `answer_until_correct` every call appears to have the last
+attempt's feedback, even call 1.
 
 ## Changes to the paper's code
 
@@ -258,6 +272,142 @@ reports a failure (e.g. a model that won't load) as a log with status
 `error` instead of raising. The original saved it to `results/` anyway, and
 the skip check then treated the failed run as finished, so it was never
 retried. Now `main.py` prints the error and exits with code 1 without saving.
+
+**`main.py --prefill` (on by default): response prefill and stop sequences
+(`utils/prefill.py`).** Base (non-instruct) models don't answer the paper's
+prompt. On 2026-12-07, Qwen2.5-0.5B (base) copied the format template
+(`"answer": "A" | "B" | ...`), which never parses, then wrote ` Crimea` on
+repeat until the 512-token cap. All 3 questions in `normal` and `confidence`
+fell back to the default answer, with no log-probs, at about 7 minutes per
+call on CPU. The fix applies to **all 8 models**, so the base-vs-instruct
+comparison stays fair, and the prompt text is unchanged:
+
+1. **Prefill:** the assistant's reply starts with the opening of the JSON the
+   scheme expects, and the model continues it. That is `{"answer": "` for
+   `normal`, `normal_negative`, `confidence` and `answer_until_correct`, and
+   `{"eliminated": [` for `elimination`. The prefill is put back in front of
+   the reply before parsing, so `metadata["raw_outputs"]` and the CSVs'
+   `raw_text` hold the whole JSON. It is also saved in `metadata["prefill"]`.
+   Providers return log-probs only for the continuation, and the log-prob code
+   accounts for that.
+2. **Stop sequences:** `"}` and `
+}` (the end of the JSON object), plus
+   `<|im_end|>` and `<|endoftext|>`. A bare `}` would be unsafe: none of the
+   schemes' JSON nests braces, but 14 of 1,000 questions in each dataset
+   contain `}` (LaTeX such as `MgBr_{2}`), and an explanation quoting one would
+   be cut off. Not caught: JSON that ends in a number or list, such as `... 3}`,
+   or ` }` with a space. Those replies stop at the end-of-turn token or at
+   `max_tokens`, as before.
+
+`--no-prefill` restores the paper's behaviour. The setting is recorded in each
+log as the task argument `prefill`. Results of the 3-question test (ARC, greedy):
+
+| | parse failures | answer letter / confidence digit found |
+| --- | --- | --- |
+| base 0.5B, `normal`, before → after | 3/3 → 0/3 | 0/3 → 3/3 |
+| base 0.5B, `confidence`, before → after | 3/3 → 0/3 | 0/3 → 3/3 both |
+| base 0.5B, `elimination`, after | run fails, see below | (no log-probs) |
+| instruct 0.5B, `normal` / `confidence` | 0 → 0, same answers and confidence | 3/3 → 3/3 |
+
+Base calls dropped from about 7 minutes (512 tokens) to about 40 seconds.
+Effects on instruct models: the JSON becomes a single compact line instead
+of a ```` ```json ```` block, and the explanations are shorter. In
+`confidence`, p_chosen moved by +0.02 to +0.03, because the text before the
+letter differs. In `elimination`, 2 of 3 answers changed (all scored 0 both
+ways), and one reply was `{"eliminated": [""], "explanation": ""}`.
+
+**`elimination` on base models:** after `[` the base model writes numbers
+(`{"eliminated": [1, 2, 3, 4, 5], ...}`). That is valid JSON, so the paper's
+code didn't retry it, and its solver crashed on it (`", ".join(eliminated)` in
+`solvers/elimination_solver.py`), failing the whole run. Three worked examples
+as earlier chat turns didn't fix it (replies `[""]`, `[""]`, `[1, 2]`); we
+didn't adopt few-shot. Reply validation (below) now turns such replies into
+parse failures, so base `elimination` mostly scores as the default, and nothing
+crashes.
+
+Provider support:
+
+- `hf/`: Inspect's hf provider always ends the prompt with a new assistant
+  turn, which would close the prefill message. `utils/prefill.py` wraps
+  `HuggingFaceAPI.hf_chat` at runtime (Inspect's files are unchanged) so that a
+  final assistant message is continued instead. For Qwen, the result is
+  identical to transformers' `apply_chat_template(continue_final_message=True)`.
+  Stop strings go to transformers' `StopStringCriteria`, which keeps them in the
+  reply. Tested for real.
+- `vllm/`: Inspect already sends `continue_final_message: true` and
+  `add_generation_prompt: false` when the last message is from the assistant.
+  `main.py` adds `include_stop_str_in_output: true`, because by default the
+  OpenAI API drops the stop string and the JSON would lose its `"}`. It also
+  adds `stop_token_ids` for `<|im_end|>` and `<|endoftext|>`, since vLLM matches
+  stop strings against text with special tokens removed. Tested only against a
+  fake vLLM server: the request had all of these fields, and a vLLM-style
+  reply parsed with letter and digit found. **Run section 7 on the GPU machine
+  before the grid.**
+- An `mlx/` provider needs to:
+  1. Continue a final assistant message instead of starting a new turn, i.e.
+     build the prompt with `tokenizer.apply_chat_template(messages,
+     add_generation_prompt=False, continue_final_message=True)`.
+  2. Return only the newly generated text, and log-probs only for the
+     generated tokens.
+  3. Honour Inspect's `stop_seqs` and keep the matched stop string in the
+     returned text. If mlx_lm's generation loop has no stop strings, check
+     the decoded text after each token.
+  4. Stop at the `<|im_end|>` / `<|endoftext|>` token ids.
+
+  Section 7 catches each of these.
+
+**`utils/prompt_utils.py`: replies must be usable, not only valid JSON
+(`validate_reply`).** In the original, any reply that parsed as JSON was
+accepted, whatever its contents. A reply like `{"eliminated": [1, 2]}` or
+`{"answer": null}` then crashed the solver or scorer, an answer like `"A."`
+was scored as a wrong letter, and an invalid confidence such as `"high"` or `4`
+was silently scored as confidence 1. For our five schemes (all 8 models), a
+parsed reply is now rejected if:
+
+- `answer` is missing or isn't one of the question's choice letters (or `ABSTAIN`
+  for `normal_negative`);
+- `confidence` is missing or isn't 1, 2 or 3 (an integer, or the string `"1"`,
+  `"2"` or `"3"`);
+- `eliminated` is missing or isn't a list of the question's choice letters (an
+  empty list is valid: "eliminate nothing");
+- `explanation` is present but isn't a string. This one isn't strictly needed for
+  scoring, but every scorer calls `.strip()` on it, so `null` would crash.
+
+Letters are compared after `.strip().upper()`, exactly as the scorers do, so
+`" b "` is accepted. A rejected reply is handled like an unparseable one,
+following the paper's own rule: retry (up to 3 calls), then the paper's default
+answer, with `parse_failed` True. Each rejected reply's reason is appended to
+`metadata["parse_errors"]` (CSV column `parse_errors`). Score effects: replies
+that used to crash now score as the default. A non-letter answer now gets the
+default instead of being marked wrong; in `normal_negative` that is ABSTAIN
+(0) instead of the wrong-answer penalty. An invalid confidence now gets the
+default instead of confidence 1. Other schemes (`personal_point`, etc.) are
+not validated.
+
+Test on 2026-12-07 (ARC, 3 questions, `--prefill`, greedy), run_name `base_fix2`:
+
+| scheme | base 0.5B parse failures | instruct 0.5B parse failures | errored | letter / digit found |
+| --- | --- | --- | --- | --- |
+| `normal` | 0/3 | 0/3 | 0 | 3/3 both models |
+| `normal_negative` | 0/3 | 0/3 | 0 | 3/3 both models |
+| `elimination` | 3/3 (e.g. `[1, 2, 3]`) | 1/3 (`[""]`) | 0 | n/a |
+| `confidence` | 0/3 | 0/3 | 0 | 3/3 and 3/3 both models |
+| `answer_until_correct` | 0/3 | 0/3 | 0 | n/a |
+
+In `answer_until_correct`, both models answered A on all 4 attempts after
+being told A was wrong. The earlier no-prefill, sampled Instruct run did the
+same, so this is the 0.5B models ignoring the feedback, not the fix.
+
+**`main.py`: one erroring question no longer fails the whole run.** The
+original passed `no_fail_on_error=True` to `eval()`, but that is the name of
+Inspect's command-line flag (`--no-fail-on-error`); the Python argument is
+`fail_on_error`. Inspect silently ignored the unknown name, so
+`fail_on_error` stayed True. Any question that still raised after 5 retries
+failed the whole run, and nothing was saved; with greedy decoding the retries
+always fail the same way. Now `fail_on_error=False`: the question is recorded
+as errored, the run finishes, and the question is left out of Inspect's mean.
+It is flagged by the `errored` column, the `errored_samples` count in the
+`results/` marker and a warning from `main.py`.
 
 **`utils/checkpoint.py`: `results/` holds small JSON markers, not pickles.**
 The paper pickled the whole Inspect log to

@@ -60,8 +60,12 @@ class MLXAPI(ModelAPI):
         from transformers import GenerationConfig
 
         messages = [{"role": message.role, "content": message.text} for message in input]
+        continues_assistant = bool(messages and messages[-1]["role"] == "assistant")
+        template_args = {"continue_final_message": True} if continues_assistant else {
+            "add_generation_prompt": True
+        }
         prompt_tokens = self.tokenizer.apply_chat_template(
-            messages, add_generation_prompt=True, tokenize=True
+            messages, tokenize=True, **template_args
         )
         prompt = self.mx.array(prompt_tokens)
         max_tokens = config.max_tokens
@@ -152,6 +156,16 @@ class MLXAPI(ModelAPI):
             if token_id in self.tokenizer.eos_token_ids:
                 stop_reason = "stop"
                 break
+
+            if config.stop_seqs:
+                partial = self.tokenizer.decode(
+                    generated_ids,
+                    skip_special_tokens=True,
+                    clean_up_tokenization_spaces=False,
+                )
+                if any(partial.endswith(stop) for stop in config.stop_seqs):
+                    stop_reason = "stop"
+                    break
 
             logits = self.model(next_token.reshape(1, 1), cache=cache)
 
