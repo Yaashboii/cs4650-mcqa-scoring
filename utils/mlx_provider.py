@@ -90,7 +90,8 @@ class MLXAPI(ModelAPI):
 
         temperature = config.temperature if config.temperature is not None else 0.0
         generation_config = self.generation_config
-        repetition_penalty = generation_config.repetition_penalty
+        # None in base models' generation configs (transformers 5): no penalty.
+        repetition_penalty = generation_config.repetition_penalty or 1.0
         top_p = config.top_p if config.top_p is not None else generation_config.top_p
         top_k = config.top_k if config.top_k is not None else generation_config.top_k
         sampler = make_sampler(
