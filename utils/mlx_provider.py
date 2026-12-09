@@ -21,6 +21,12 @@ from inspect_ai.model import (
 )
 from inspect_ai.tool import ToolChoice, ToolInfo
 
+# End-of-turn tokens of Qwen's chat template. mlx_lm only stops at the ids in the
+# model's config (base Qwen2.5: <|endoftext|> only), and stop strings are matched
+# against text with special tokens removed, so both are added as stop token ids,
+# as main.py does for vllm.
+END_OF_TURN_TOKENS = ["<|im_end|>", "<|endoftext|>"]
+
 
 class MLXAPI(ModelAPI):
     def __init__(
@@ -45,6 +51,17 @@ class MLXAPI(ModelAPI):
         self.model.set_dtype(mx.bfloat16)
         self.model.eval()
 
+        from transformers import GenerationConfig
+
+        try:
+            self.generation_config = GenerationConfig.from_pretrained(model_name)
+        except OSError:
+            self.generation_config = GenerationConfig()
+        vocab = self.tokenizer.get_vocab()
+        self.stop_token_ids = set(self.tokenizer.eos_token_ids) | {
+            vocab[token] for token in END_OF_TURN_TOKENS if token in vocab
+        }
+
     async def generate(
         self,
         input: list[ChatMessage],
@@ -57,8 +74,6 @@ class MLXAPI(ModelAPI):
 
         from mlx_lm.models.cache import make_prompt_cache
         from mlx_lm.sample_utils import greedy_sampler, make_sampler
-        from transformers import GenerationConfig
-
         messages = [{"role": message.role, "content": message.text} for message in input]
         continues_assistant = bool(messages and messages[-1]["role"] == "assistant")
         template_args = {"continue_final_message": True} if continues_assistant else {
@@ -74,7 +89,7 @@ class MLXAPI(ModelAPI):
         assert max_tokens is not None
 
         temperature = config.temperature if config.temperature is not None else 0.0
-        generation_config = GenerationConfig.from_pretrained(self.model_name)
+        generation_config = self.generation_config
         repetition_penalty = generation_config.repetition_penalty
         top_p = config.top_p if config.top_p is not None else generation_config.top_p
         top_k = config.top_k if config.top_k is not None else generation_config.top_k
@@ -83,6 +98,9 @@ class MLXAPI(ModelAPI):
             top_p=top_p or 0.0,
             top_k=top_k or 0,
         )
+        stop_seqs = config.stop_seqs or []
+        text = ""
+        completion: str | None = None  # set when a stop string cuts the reply
         generated_ids: list[int] = []
         logprob_content: list[Logprob] = []
         top_count = max(config.top_logprobs or 1, 1)
@@ -153,27 +171,39 @@ class MLXAPI(ModelAPI):
                     )
                 )
 
-            if token_id in self.tokenizer.eos_token_ids:
+            if token_id in self.stop_token_ids:
                 stop_reason = "stop"
                 break
 
-            if config.stop_seqs:
-                partial = self.tokenizer.decode(
+            if stop_seqs:
+                previous = text
+                text = self.tokenizer.decode(
                     generated_ids,
                     skip_special_tokens=True,
                     clean_up_tokenization_spaces=False,
                 )
-                if any(partial.endswith(stop) for stop in config.stop_seqs):
+                # A stop string can end inside the last token (e.g. the token
+                # '"}\n' for the stop '"}'): search the new text, not only the end,
+                # and cut after the earliest match, keeping the stop string (as
+                # vllm's include_stop_str_in_output and hf's stop strings do).
+                ends = []
+                for stop in stop_seqs:
+                    found = text.find(stop, max(len(previous) - len(stop) + 1, 0))
+                    if found != -1:
+                        ends.append(found + len(stop))
+                if ends:
+                    completion = text[: min(ends)]
                     stop_reason = "stop"
                     break
 
             logits = self.model(next_token.reshape(1, 1), cache=cache)
 
-        completion = self.tokenizer.decode(
-            generated_ids,
-            skip_special_tokens=True,
-            clean_up_tokenization_spaces=False,
-        )
+        if completion is None:
+            completion = self.tokenizer.decode(
+                generated_ids,
+                skip_special_tokens=True,
+                clean_up_tokenization_spaces=False,
+            )
         choice = ChatCompletionChoice(
             message=ChatMessageAssistant(
                 content=completion, model=self.model_name, source="generate"

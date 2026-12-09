@@ -185,6 +185,11 @@ distribution; the existing parser supports this alongside Inspect's `hf/`
 representation. Qwen's generation-config repetition penalty is applied to raw
 logits for token selection, while saved log-probs remain the unmodified model
 distribution. Inspect tools are not supported by this provider.
+It stops at the `<|im_end|>` and `<|endoftext|>` token ids for every model
+(mlx_lm alone stops base models only at `<|endoftext|>`, and stop strings are
+matched against text with special tokens removed). Stop strings are found
+anywhere in the new text, including in the middle of a token such as `"}\n`;
+the reply is cut right after the stop string, which it keeps, as with vllm.
 
 **`utils/prompt_utils.py`, `run_llm_with_prompt`: retries no longer see the
 model's earlier replies.** In the original, Inspect's `generate()` appends each
