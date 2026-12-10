@@ -37,7 +37,7 @@ DATASETS = {
 }
 STRATEGIES = ["normal", "normal_negative", "elimination", "confidence", "answer_until_correct"]
 # mockllm is Inspect's fake model: it answers instantly, for testing this script.
-PROVIDERS = ["hf", "vllm", "mockllm"]
+PROVIDERS = ["hf", "vllm", "mlx", "mockllm"]
 
 
 def resolve_models(names):
@@ -84,7 +84,8 @@ def main():
     )
     parser.add_argument("--provider", choices=PROVIDERS, default="hf",
                         help="model-string prefix: hf (transformers, works on CPU), "
-                             "vllm (Linux + NVIDIA GPU, much faster), mockllm (testing)")
+                            "vllm (Linux + NVIDIA GPU), mlx (Apple Silicon), "
+                            "mockllm (testing)")
     parser.add_argument("--models", nargs="+", help="subset of models (default: all 8)")
     parser.add_argument("--datasets", nargs="+", help="subset of datasets (default: both)")
     parser.add_argument("--strategies", nargs="+", help="subset of schemes (default: all 5)")
