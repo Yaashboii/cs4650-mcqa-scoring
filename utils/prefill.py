@@ -43,7 +43,10 @@ PREFILLS = {
     "normal_negative": '{"answer": "',
     "confidence": '{"answer": "',
     "answer_until_correct": '{"answer": "',
-    "elimination": '{"eliminated": [',
+    # Not '{"eliminated": [': Qwen's tokenizer writes a quoted list as the token ' ["',
+    # so a prefill ending in ' [' leads models to write bare letters ([A, C]),
+    # numbers or [""], which don't parse (main_500 grid, 2026-12-11).
+    "elimination": '{"eliminated":',
 }
 JSON_END_STOPS = ["\n}", '"}']
 SPECIAL_STOPS = ["<|im_end|>", "<|endoftext|>"]

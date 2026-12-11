@@ -290,11 +290,20 @@ comparison stays fair, and the prompt text is unchanged:
 1. **Prefill:** the assistant's reply starts with the opening of the JSON the
    scheme expects, and the model continues it. That is `{"answer": "` for
    `normal`, `normal_negative`, `confidence` and `answer_until_correct`, and
-   `{"eliminated": [` for `elimination`. The prefill is put back in front of
+   `{"eliminated":` for `elimination`. The prefill is put back in front of
    the reply before parsing, so `metadata["raw_outputs"]` and the CSVs'
    `raw_text` hold the whole JSON. It is also saved in `metadata["prefill"]`.
    Providers return log-probs only for the continuation, and the log-prob code
    accounts for that.
+
+   The elimination prefill ends before the `[` on purpose. Qwen's tokenizer
+   writes a quoted list as the single token ` ["`, so a prefill ending in ` [`
+   (what the `main_500` grid used) cuts that token in half. Models then wrote
+   bare letters (`[A, C, D]`), numbers (`[1, 2, 3]`) or `[""]`, none of which
+   parse: up to 99.8% of elimination replies failed (7B-Instruct). With
+   `{"eliminated":`, all four 0.5B/1.5B models wrote valid letter lists on 6
+   test questions. The 16 elimination runs were redone as `main_500_elimfix`;
+   don't use the elimination CSVs in `main_500`.
 2. **Stop sequences:** `"}` and `
 }` (the end of the JSON object), plus
    `<|im_end|>` and `<|endoftext|>`. A bare `}` would be unsafe: none of the
