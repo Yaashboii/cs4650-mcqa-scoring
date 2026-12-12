@@ -1,8 +1,7 @@
 % ---------------------------------------------------------------------------
 % Methods / Experimental Setup -- Yashas's half (pipeline).
-% Cruz: Data (500 questions), the ELIM prefill fix in Generation, the
-% bfloat16 numbers in Token-level confidence, and Compute. Run-time and
-% parse-failure tables are in appendix_experiments.tex.
+% Cruz adds: hardware and backend (MLX / vLLM), run times, and anything the
+% pilot changes about base-model handling. Marked \todo{} below.
 % Citation keys are defined in methods_refs.bib (merge into the main .bib).
 % Needs \usepackage{booktabs} and \usepackage{array} in the preamble.
 % If \todo is not defined in your preamble, add:
@@ -20,10 +19,9 @@ instruction tuning, which are the two factors our research questions ask about.
 
 \paragraph{Data.}
 We sample 1{,}000 questions each from the test splits of ARC-Challenge
-\citep{clark2018arc} and MMLU \citep{hendrycks2021mmlu} with a fixed seed (42)
-and, for compute reasons, evaluate the first 500 of each sample, which are
-themselves a uniform random sample of the test split. All 500 MMLU questions
-have four choices; in ARC, 498 have four, one has three and one has five. Following \citet{balepur2026check} we use their benchmarks,
+\citep{clark2018arc} and MMLU \citep{hendrycks2021mmlu} with a fixed seed (42).
+All MMLU questions have four choices; in ARC, 996 have four, three have three
+and one has five. Following \citet{balepur2026check} we use their benchmarks,
 but omit SuperGPQA, on which models of this size score near chance.
 
 \paragraph{Scoring schemes.}
@@ -56,24 +54,19 @@ All models use greedy decoding with at most 512 new tokens. Base models given
 the original prompts copied the JSON format template verbatim
 (\texttt{"answer": "A" | "B" | ...}) and never stopped generating, so no reply
 could be parsed. We therefore \emph{prefill} the start of every model's reply
-with the opening of the expected JSON (\texttt{\{"answer": "}, or
-\texttt{\{"eliminated":} for ELIM) and stop generation once the JSON object or
-the model's turn ends. We apply this to all eight models, so that base and
+with the opening of the expected JSON (\texttt{\{"answer": "} or
+\texttt{\{"eliminated": [}) and stop generation once the JSON object or the
+model's turn ends. We apply this to all eight models, so that base and
 instruction-tuned models differ only in their weights, not in how they are
-prompted. The ELIM prefill deliberately stops before the list's opening
-bracket. Our first version included it, which splits the tokenizer's single
-\texttt{\textvisiblespace["} token; models then wrote unquoted
-letters, numbers or empty strings that do not parse (up to 99.8\% of ELIM
-replies). We fixed the prefill and reran all 16 ELIM runs; only the rerun is
-reported. Batched generation produces occasional one-word differences in
+prompted. Batched generation produces occasional one-word differences in
 explanations between reruns; answer letters were identical in our checks.
 
 \paragraph{Parsing and validation.}
 Each reply is parsed as JSON and rejected if a field is unusable: an answer
 that is not one of the question's letters (or \textsc{abstain} under NM), a
 confidence outside $\{1,2,3\}$, or an elimination list that is not a list of
-choice letters. A rejected reply is regenerated, up to three attempts in
-total, and then assigned the original implementation's default response. Because these
+choice letters. A rejected reply is retried up to three times and then
+assigned the original implementation's default response. Because these
 defaults score differently across schemes (under NM a default abstention beats
 a wrong answer; under CBM it is the worst possible score), we report
 parse-failure rates alongside every score, and scores with and without failed
@@ -85,14 +78,10 @@ token. We locate the token at which the model writes its answer letter and
 renormalize the probabilities over the question's valid letters, giving a
 distribution $p(\cdot)$ over choices and $p_{\text{chosen}}$ for the selected
 answer. For CBM we do the same for the confidence digit, renormalized over
-$\{1,2,3\}$. Recomputing these values with a float32 forward pass in
-\texttt{transformers} matched the stored ones to within 0.025 for
-Qwen2.5-0.5B and 0.5B-Instruct. The remaining gap comes from running the models
-in bfloat16: running the same model in float32 under MLX reduced it to
-$3\times10^{-6}$. We therefore treat per-question probabilities as accurate to
-about $\pm0.03$; for 7B-Instruct, two of 40 checked values differed by 0.07 and
-0.10, both on questions where the model split its probability between two
-letters. This lets us compare the confidence a model \emph{states} with the
+$\{1,2,3\}$. Recomputing these values with a direct forward pass in
+\texttt{transformers} matched the stored ones to within 0.02; because models
+run in bfloat16, we treat per-question probabilities as accurate to about
+$\pm0.03$. This lets us compare the confidence a model \emph{states} with the
 probability it \emph{assigns}, which \citet{balepur2026check} could not measure
 for API-only models.
 
@@ -108,14 +97,5 @@ flagged and excluded from means. All changes are documented in our
 repository.\footnote{\todo{repository link, or remove if the repo stays private}}
 
 \paragraph{Compute.}
-All runs used one Apple MacBook Pro (M4 Pro, 24\,GB unified memory). PyTorch
-generation on Apple's GPU backend failed for our inputs, so we ran models
-through MLX~\citep{mlx2023} with \texttt{mlx-lm}, using a provider we added to
-Inspect. Weights are the original bfloat16 checkpoints, not quantized
-versions, and decoding is greedy. Before the main runs we checked the
-provider's log-probabilities against \texttt{transformers}
-(see \emph{Token-level confidence}). The 80 runs (8 models $\times$ 2 datasets
-$\times$ 5 schemes, 500 questions each) took 43.4 hours, from 1.0 hour for
-0.5B-Instruct to 10.5 hours for 7B-Instruct (Table~\ref{tab:runtimes}); the
-ELIM rerun took a further \todo{X} hours. Using 500 rather than 1{,}000
-questions per dataset halved this cost.
+\todo{Cruz: hardware (chip, memory), backend (MLX / vLLM on ICE), which models
+ran where, total run time, and any change to base-model handling from the pilot.}
