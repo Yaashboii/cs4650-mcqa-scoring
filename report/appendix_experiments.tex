@@ -1,0 +1,67 @@
+% ---------------------------------------------------------------------------
+% Appendix: experiment details (Cruz). Run times from grid_main.log on the
+% M4 Pro; parse-failure rates from extracted/main_500 (ELIM from
+% extracted/main_500_elimfix, the rerun with the fixed prefill).
+% Needs \usepackage{booktabs}.
+% ---------------------------------------------------------------------------
+
+\section{Experiment Details}
+\label{app:experiments}
+
+\paragraph{Setup.} Each of the 80 runs is one Inspect evaluation of one
+model on one dataset under one scheme, over the same 500 questions per
+dataset. Runs went one at a time, smallest model first. Every run finished
+with no errored questions. The raw model replies, parsed answers, scores and
+answer-letter probabilities for every question are in our repository, one CSV
+per run.
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{@{}lrr@{}}
+\toprule
+\textbf{Size} & \textbf{Base (h)} & \textbf{Instruct (h)} \\
+\midrule
+0.5B & 2.1 & 1.0 \\
+1.5B & 4.9 & 2.4 \\
+3B   & 6.0 & 6.5 \\
+7B   & 9.9 & 10.5 \\
+\midrule
+Total & \multicolumn{2}{r}{43.4} \\
+\bottomrule
+\end{tabular}
+\caption{Wall-clock hours per model for all 10 runs (2 datasets $\times$ 5
+schemes, 500 questions each) on one M4 Pro, from the first grid run. Its
+ELIM runs, later redone with the fixed prefill, are included; they were slow
+because most replies failed and were retried.}
+\label{tab:runtimes}
+\end{table}
+
+\begin{table*}[t]
+\centering
+\small
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}l rrrrr rrrrr@{}}
+\toprule
+ & \multicolumn{5}{c}{\textbf{ARC-Challenge}} & \multicolumn{5}{c}{\textbf{MMLU}} \\
+\cmidrule(lr){2-6}\cmidrule(l){7-11}
+\textbf{Model} & NR & NM & ELIM & CBM & AUC & NR & NM & ELIM & CBM & AUC \\
+\midrule
+0.5B          & 9   & 11  & 32  & 16  & 12  & 23 & 27 & 52  & 26 & 26 \\
+0.5B-Instruct & 2   & 3   & 2   & 1   & 3   & 8  & 9  & 6   & 7  & 10 \\
+1.5B          & 7   & 4   & 7   & 6   & 10  & 12 & 7  & 7   & 11 & 17 \\
+1.5B-Instruct & 6   & 4   & 14  & 3   & 9   & 9  & 8  & 18  & 6  & 11 \\
+3B            & 2   & 0.6 & 5   & 0.6 & 0.4 & 4  & 3  & 13  & 5  & 5 \\
+3B-Instruct   & 2   & 1   & 2   & 0.6 & 1   & 7  & 9  & 8   & 7  & 7 \\
+7B            & 0.4 & 0   & 0   & 0   & 0   & 2  & 1  & 0.4 & 1  & 2 \\
+7B-Instruct   & 0   & 0   & 0   & 0   & 0.2 & 3  & 2  & 1   & 2  & 2 \\
+\bottomrule
+\end{tabular}
+\caption{Parse-failure rate (\%) of 500 questions per run: replies that
+were still unusable after three attempts and received the scheme's default
+response. Most failures are formatting slips (a missing closing brace, an
+unescaped backslash from \LaTeX{} in the explanation, or a reply cut off at
+512 tokens). The 0.5B base model's high ELIM rate is mostly lists of the whole
+alphabet (\texttt{["A", ..., "Z"]}) for four-choice questions.}
+\label{tab:parsefail}
+\end{table*}
