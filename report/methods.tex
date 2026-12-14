@@ -63,9 +63,11 @@ answer letters were identical in our checks.
 Base models are not trained to follow instructions. Given the original
 prompts, they copied the JSON format template verbatim
 (\texttt{"answer": "A" | "B" | ...}) and kept generating until the token
-limit, so none of their replies could be parsed. Instead of the few-shot
-prompts we originally planned, which would have changed the paper's prompts
-and could bias which answer positions models choose, we \emph{prefill} the
+limit, so none of their replies could be parsed. We had planned to fix this
+with few-shot prompts, adding solved examples to show models how to format
+their answer, but these would have changed the paper's prompts and could
+bias which answer positions models choose. Instead, to get every answer in
+the expected format, we \emph{prefill} the
 start of every model's reply with the opening of the JSON the scheme expects:
 \texttt{\{"answer": "} for NR, NM, CBM and AUC, and \texttt{\{"eliminated":}
 for ELIM. Generation stops at the end of the JSON object or the model's turn.
