@@ -1,0 +1,122 @@
+% ---------------------------------------------------------------------------
+% Methods -- Cruz's part (experiments): base-model handling, compute, and the
+% experiment-details appendix. Yashas's part is methods.tex (not changed here).
+%
+% Where it goes:
+%   - "Base-model handling" and "Compute" go in Yashas's Experimental Setup
+%     section, after his "Generation" paragraph. If both are used, his
+%     Generation paragraph can drop its prefill sentences (they are covered
+%     here) and keep greedy decoding, 512 tokens and the rerun note.
+%   - "Experiment Details" goes in the appendix.
+%
+% Facts in methods.tex that our runs changed (for Yashas to decide on):
+%   1. Data: we evaluated the first 500 of each 1,000-question sample. In
+%      those 500, ARC has 498 four-choice, one three-choice, one five-choice.
+%   2. Generation: the ELIM prefill is now {"eliminated": (no bracket).
+%   3. Parsing: "retried up to three times" -> "up to three attempts in total".
+%   4. Token-level confidence: the Mac check matched transformers within 0.025
+%      (0.5B models); 7B-Instruct had two of 40 values off by 0.07 and 0.10.
+%
+% To fill in: X (ELIM rerun hours) in Compute. On the Mac:
+%   grep "done in" grid_elimfix.log | awk '{s+=$(NF-1)} END {print s/60}'
+%
+% Overleaf needs: \usepackage{booktabs}, and this entry in the bibliography:
+%   @software{mlx2023,
+%     author = {Awni Hannun and Jagrit Digani and Angelos Katharopoulos and Ronan Collobert},
+%     title  = {{MLX}: Efficient and flexible machine learning on Apple silicon},
+%     url    = {https://github.com/ml-explore},
+%     year   = {2023}
+%   }
+% ---------------------------------------------------------------------------
+
+\paragraph{Base-model handling.}
+Base models are not trained to follow instructions. Given the original
+prompts, they copied the JSON format template verbatim
+(\texttt{"answer": "A" | "B" | ...}) and kept generating until the token
+limit, so none of their replies could be parsed. Instead of the few-shot
+prompts we originally planned, which would have changed the paper's prompts
+and could bias which answer positions models choose, we \emph{prefill} the
+start of every model's reply with the opening of the JSON the scheme expects:
+\texttt{\{"answer": "} for NR, NM, CBM and AUC, and \texttt{\{"eliminated":}
+for ELIM. Generation stops at the end of the JSON object or the model's turn.
+We apply the same prefill to all eight models, so base and instruction-tuned
+models see identical inputs and differ only in their weights. The ELIM
+prefill deliberately ends before the list's opening bracket: our first
+version included it, which splits the tokenizer's single
+\texttt{\textvisiblespace["} token, and models then wrote unquoted letters,
+numbers or empty strings that do not parse (up to 99.8\% of ELIM replies).
+We fixed the prefill and reran all 16 ELIM runs; only the rerun is reported.
+
+\paragraph{Compute.}
+All runs used one Apple MacBook Pro (M4 Pro, 24\,GB unified memory). PyTorch
+generation on Apple's GPU backend failed for our inputs, so we ran models
+through MLX~\citep{mlx2023} with \texttt{mlx-lm}, using a provider we added to
+Inspect. Weights are the original bfloat16 checkpoints, not quantized
+versions. Before the main runs we checked the provider's log-probabilities
+against \texttt{transformers} (see \emph{Token-level confidence}). The 80 runs
+(8 models $\times$ 2 datasets $\times$ 5 schemes, 500 questions each) took
+43.4 hours, from 1.0 hour for 0.5B-Instruct to 10.5 hours for 7B-Instruct
+(Table~\ref{tab:runtimes}); the ELIM rerun took a further \todo{X} hours.
+Evaluating 500 rather than 1{,}000 questions per dataset halved this cost.
+
+% ----------------------------- Appendix -----------------------------------
+
+\section{Experiment Details}
+\label{app:experiments}
+
+Each of the 80 runs is one Inspect evaluation of one model on one dataset
+under one scheme, over the same 500 questions per dataset. Runs went one at a
+time, smallest model first, and no question raised an error. A reply that
+could not be used was regenerated, up to three attempts in total, before
+receiving the scheme's default response (Table~\ref{tab:parsefail}). The
+model's raw reply, parsed answer, score and answer-letter probabilities for
+every question are in our repository, one CSV per run.
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{@{}lrr@{}}
+\toprule
+\textbf{Size} & \textbf{Base (h)} & \textbf{Instruct (h)} \\
+\midrule
+0.5B & 2.1 & 1.0 \\
+1.5B & 4.9 & 2.4 \\
+3B   & 6.0 & 6.5 \\
+7B   & 9.9 & 10.5 \\
+\midrule
+Total & \multicolumn{2}{r}{43.4} \\
+\bottomrule
+\end{tabular}
+\caption{Hours per model for its 10 runs on one M4 Pro, from the first full
+run. Its ELIM runs, later redone, are included; they were slow because most
+replies failed and were regenerated.}
+\label{tab:runtimes}
+\end{table}
+
+\begin{table*}[t]
+\centering
+\small
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}l rrrrr rrrrr@{}}
+\toprule
+ & \multicolumn{5}{c}{\textbf{ARC-Challenge}} & \multicolumn{5}{c}{\textbf{MMLU}} \\
+\cmidrule(lr){2-6}\cmidrule(l){7-11}
+\textbf{Model} & NR & NM & ELIM & CBM & AUC & NR & NM & ELIM & CBM & AUC \\
+\midrule
+0.5B          & 9   & 11  & 32  & 16  & 12  & 23 & 27 & 52  & 26 & 26 \\
+0.5B-Instruct & 2   & 3   & 2   & 1   & 3   & 8  & 9  & 6   & 7  & 10 \\
+1.5B          & 7   & 4   & 7   & 6   & 10  & 12 & 7  & 7   & 11 & 17 \\
+1.5B-Instruct & 6   & 4   & 14  & 3   & 9   & 9  & 8  & 18  & 6  & 11 \\
+3B            & 2   & 0.6 & 5   & 0.6 & 0.4 & 4  & 3  & 13  & 5  & 5 \\
+3B-Instruct   & 2   & 1   & 2   & 0.6 & 1   & 7  & 9  & 8   & 7  & 7 \\
+7B            & 0.4 & 0   & 0   & 0   & 0   & 2  & 1  & 0.4 & 1  & 2 \\
+7B-Instruct   & 0   & 0   & 0   & 0   & 0.2 & 3  & 2  & 1   & 2  & 2 \\
+\bottomrule
+\end{tabular}
+\caption{Parse-failure rate (\%) per run: replies still unusable after three
+attempts. Most are formatting slips (a missing closing brace, an unescaped
+backslash from \LaTeX{} in the explanation, or a reply cut off at 512
+tokens). The 0.5B base model's high ELIM rate is mostly lists of the whole
+alphabet for four-choice questions.}
+\label{tab:parsefail}
+\end{table*}
