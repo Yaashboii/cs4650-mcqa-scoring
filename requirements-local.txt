@@ -3,6 +3,8 @@
 torch
 transformers
 accelerate
+# Apple Silicon local inference through Inspect's mlx/ provider.
+mlx-lm
 # On a Linux machine with an NVIDIA GPU, also install vLLM for much faster runs:
 #   uv pip install vllm
 # and use model strings like vllm/Qwen/Qwen2.5-7B-Instruct instead of hf/...

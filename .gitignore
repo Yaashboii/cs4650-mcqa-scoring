@@ -11,3 +11,5 @@ uv.lock
 .venv
 
 __pycache__/
+# macOS Finder metadata
+.DS_Store
